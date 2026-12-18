@@ -34,6 +34,7 @@ public class BiologicalObjectBySymbol implements BiologicalObjectChainHandler {
 
     private final HGNCRepository hgncRepository;
     private final ExternalBiologicalObjectEnricher enricher;
+    private final NameResolutionFallbackResolver nameResolutionFallbackResolver;
 
     @Override
     public int order() {
@@ -51,6 +52,14 @@ public class BiologicalObjectBySymbol implements BiologicalObjectChainHandler {
         if (symbol == null || symbol.isBlank()) {
             return Optional.empty();
         }
+        Optional<BiologicalObject> hgncResolved = resolveViaHgnc(symbol);
+        if (hgncResolved.isPresent()) {
+            return hgncResolved;
+        }
+        return nameResolutionFallbackResolver.resolve(symbol);
+    }
+
+    private Optional<BiologicalObject> resolveViaHgnc(String symbol) {
         try {
             HGNCResponse hgncResponse = hgncRepository.findSymbolInformation(symbol);
             if (hgncResponse == null) {

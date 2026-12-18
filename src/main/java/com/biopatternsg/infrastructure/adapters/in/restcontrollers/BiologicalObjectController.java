@@ -195,4 +195,5 @@ public class BiologicalObjectController {
         return findBiologicalObjectsBySynonym.execute(synonym)
                 .stream().map(BiologicalObjectDTO::fromDomain).toList();
     }
+
 }

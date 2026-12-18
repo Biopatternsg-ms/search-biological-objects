@@ -21,6 +21,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -46,6 +47,7 @@ public class BiologicalObject {
     private List<String> geneFamilies;
     private List<String> tissues;
     private List<String> prevSymbol;
+    private List<String> identifiers;
     private TranscriptionFactor transcriptionFactor;
 
     public Set<String> getSynonyms() {
@@ -75,6 +77,22 @@ public class BiologicalObject {
         for (String newSynonym : newSynonyms) {
             if (newSynonym != null && !newSynonym.trim().isEmpty() && !containsIgnoreCase(newSynonym)) {
                 this.synonyms.add(newSynonym);
+            }
+        }
+    }
+
+    public void addIdentifiers(Collection<String> newIdentifiers) {
+        if (newIdentifiers == null || newIdentifiers.isEmpty()) {
+            return;
+        }
+        if (this.identifiers == null) {
+            this.identifiers = new ArrayList<>();
+        } else if (!(this.identifiers instanceof ArrayList)) {
+            this.identifiers = new ArrayList<>(this.identifiers);
+        }
+        for (String identifier : newIdentifiers) {
+            if (identifier != null && !identifier.isBlank() && !this.identifiers.contains(identifier)) {
+                this.identifiers.add(identifier);
             }
         }
     }

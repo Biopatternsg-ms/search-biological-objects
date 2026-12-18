@@ -71,6 +71,8 @@ Configuration is defined in [`src/main/resources/application.properties`](src/ma
 | `CONFIG-AND-CONTROL` | No | `http://config-and-control:8080` | Base URL for the `config-and-control` microservice. |
 | `ONTOLOGIES` | No | `http://ontologies:8080` | Base URL for the `ontologies` microservice. |
 | `PUBMED-INTEGRATION` | No | `http://pubmed-integration:8080` | Base URL for the `pubmed-integration` microservice. |
+| `NODE_NORMALIZATION_URL` | No | `https://nodenormalization-sri.renci.org` | Base URL for the SRI Node Normalization API (`node-normalization-api`). |
+| `NAME_RESOLUTION_URL` | No | `https://name-resolution-sri.renci.org` | Base URL for the SRI Name Resolution API (`name-resolution-api`). |
 
 ### External Biological APIs (Pre-configured Defaults)
 
@@ -80,6 +82,8 @@ Configuration is defined in [`src/main/resources/application.properties`](src/ma
 - **UCSC BLAT:** `https://genome.ucsc.edu`
 - **TFBIND:** `https://tfbind.hgc.jp/cgi-bin/calculate.cgi`
 - **PDBe:** `https://www.ebi.ac.uk/pdbe` (default target organism: `Homo sapiens`, configurable via `pdbe.target-organism`)
+- **SRI Node Normalization:** `https://nodenormalization-sri.renci.org` (configurable via `NODE_NORMALIZATION_URL`)
+- **SRI Name Resolution:** `https://name-resolution-sri.renci.org` (configurable via `NAME_RESOLUTION_URL`)
 
 ---
 

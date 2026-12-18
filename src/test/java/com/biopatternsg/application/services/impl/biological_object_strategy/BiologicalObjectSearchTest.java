@@ -22,6 +22,8 @@ import com.biopatternsg.domain.models.external_entities.HGNCResponse;
 import com.biopatternsg.domain.models.external_entities.UniprotResponse;
 import com.biopatternsg.domain.models.pipeline_config.BiologicalObjectConfig;
 import com.biopatternsg.domain.port.out.external_repositories.HGNCRepository;
+import com.biopatternsg.domain.port.out.external_repositories.NameResolutionRepository;
+import com.biopatternsg.domain.port.out.external_repositories.NodeNormalizationRepository;
 import com.biopatternsg.domain.port.out.external_repositories.UniprotRepository;
 import com.biopatternsg.domain.port.out.repositories.BiologicalObjectRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,15 +61,23 @@ class BiologicalObjectSearchTest {
     @Mock
     private UniprotRepository uniprotRepository;
 
+    @Mock
+    private NodeNormalizationRepository nodeNormalizationRepository;
+
+    @Mock
+    private NameResolutionRepository nameResolutionRepository;
+
     private BiologicalObjectSearch biologicalObjectSearch;
 
     @BeforeEach
     void setUp() {
         ExternalBiologicalObjectEnricher enricher =
-                new ExternalBiologicalObjectEnricher(hgncRepository, uniprotRepository);
+                new ExternalBiologicalObjectEnricher(hgncRepository, uniprotRepository, nodeNormalizationRepository);
+        NameResolutionFallbackResolver fallbackResolver =
+                new NameResolutionFallbackResolver(nameResolutionRepository, biologicalObjectRepository, enricher);
         // Intentionally pass handlers out of order to verify constructor sorting by order()
         List<BiologicalObjectChainHandler> unorderedHandlers = List.of(
-                new BiologicalObjectBySymbol(hgncRepository, enricher),
+                new BiologicalObjectBySymbol(hgncRepository, enricher, fallbackResolver),
                 new BiologicalObjectByLocalSymbol(biologicalObjectRepository),
                 new BiologicalObjectByHgncId(hgncRepository, enricher),
                 new BiologicalObjectByLocalUniprotId(biologicalObjectRepository),
@@ -214,7 +224,7 @@ class BiologicalObjectSearchTest {
         BiologicalObject result = biologicalObjectSearch.findByTypeAndValue(type, "UNKNOWN");
 
         assertNull(result);
-        verifyNoInteractions(hgncRepository, uniprotRepository);
+        verifyNoInteractions(hgncRepository, uniprotRepository, nodeNormalizationRepository, nameResolutionRepository);
     }
 
     @ParameterizedTest

@@ -17,8 +17,10 @@ package com.biopatternsg.application.services.impl.biological_object_strategy;
 
 import com.biopatternsg.domain.models.BiologicalObject;
 import com.biopatternsg.domain.models.external_entities.HGNCResponse;
+import com.biopatternsg.domain.models.external_entities.NormalizedNodeResult;
 import com.biopatternsg.domain.models.external_entities.UniprotResponse;
 import com.biopatternsg.domain.port.out.external_repositories.HGNCRepository;
+import com.biopatternsg.domain.port.out.external_repositories.NodeNormalizationRepository;
 import com.biopatternsg.domain.port.out.external_repositories.UniprotRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,12 +29,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -45,11 +49,14 @@ class ExternalBiologicalObjectEnricherTest {
     @Mock
     private UniprotRepository uniprotRepository;
 
+    @Mock
+    private NodeNormalizationRepository nodeNormalizationRepository;
+
     private ExternalBiologicalObjectEnricher enricher;
 
     @BeforeEach
     void setUp() {
-        enricher = new ExternalBiologicalObjectEnricher(hgncRepository, uniprotRepository);
+        enricher = new ExternalBiologicalObjectEnricher(hgncRepository, uniprotRepository, nodeNormalizationRepository);
     }
 
     @Test
@@ -165,5 +172,40 @@ class ExternalBiologicalObjectEnricherTest {
         assertEquals("P04637", result.getUniprotId());
         assertNull(result.getHgncId());
         assertNull(result.getGeneFamilies());
+    }
+
+    @Test
+    void buildFromHgnc_shouldQueryNodeNormalizationDirectlyWithHgncId() {
+        HGNCResponse hgncResponse = HGNCResponse.builder()
+                .id("HGNC:2651")
+                .symbol("CYP7A1")
+                .uniprotId("P22680")
+                .build();
+        List<String> normalizedIds = List.of("NCBIGene:1581", "HGNC:2651", "UniProtKB:P22680");
+        when(nodeNormalizationRepository.findNormalizedNode("HGNC:2651"))
+                .thenReturn(Optional.of(new NormalizedNodeResult("NCBIGene:1581", "CYP7A1", normalizedIds)));
+
+        BiologicalObject result = enricher.buildFromHgnc(hgncResponse);
+
+        assertEquals(normalizedIds, result.getIdentifiers());
+        verify(nodeNormalizationRepository).findNormalizedNode("HGNC:2651");
+    }
+
+    @Test
+    void buildFromUniprot_shouldPrefixUniprotIdWhenHgncIdIsAbsent() {
+        UniprotResponse uniprotResponse = UniprotResponse.builder()
+                .id("P22680")
+                .symbol("CYP7A1")
+                .name("Cytochrome P450 7A1")
+                .build();
+        List<String> normalizedIds = List.of("NCBIGene:1581", "UniProtKB:P22680");
+        when(hgncRepository.findUniprotIdInformation("P22680")).thenReturn(null);
+        when(nodeNormalizationRepository.findNormalizedNode("UniProtKB:P22680"))
+                .thenReturn(Optional.of(new NormalizedNodeResult("NCBIGene:1581", "CYP7A1", normalizedIds)));
+
+        BiologicalObject result = enricher.buildFromUniprot(uniprotResponse, "P22680");
+
+        assertEquals(normalizedIds, result.getIdentifiers());
+        verify(nodeNormalizationRepository).findNormalizedNode("UniProtKB:P22680");
     }
 }

@@ -156,7 +156,7 @@ Ubicación: `com.biopatternsg.application.usecase.*` (Catálogo e índice genera
 - **Motor:** MongoDB.
 - **Acceso a Datos:** Quarkus MongoDB con Panache (`PanacheMongoRepository` / `PanacheMongoEntity`).
 - **Colecciones Principales (`infrastructure/mongo_db/collections/`):**
-    - `BiologicalObjectCollection`: Almacena objetos biológicos (`symbol`, `name`, `hgncId`, `uniprotId`, `synonyms`, `geneOntology`, `tissues`, `geneFamilies`, `transcriptionFactor`, `userId`).
+    - `BiologicalObjectCollection`: Almacena objetos biológicos (`symbol`, `name`, `hgncId`, `uniprotId`, `synonyms`, `geneOntology`, `tissues`, `geneFamilies`, `identifiers`, `transcriptionFactor`, `userId`).
     - `MinedObjectCollection`: Almacena objetos minados extraídos en pipelines.
 
 ---
@@ -177,6 +177,8 @@ Configuradas en `src/main/resources/application.properties`:
 - **`tfbind-api` (`https://tfbind.hgc.jp/cgi-bin/calculate.cgi`):** Predicción de sitios de unión de factores de transcripción (`TFBindAdapter`).
 - **`pdbe-api` (`https://www.ebi.ac.uk/pdbe`):** Información estructural y complejos proteicos (`PdbAdapter`).
 - **JASPAR (`JasparAdapter`):** Consulta de matrices de factores de transcripción.
+- **`node-normalization-api` (`${NODE_NORMALIZATION_URL:https://nodenormalization-sri.renci.org}`):** Normalización de nodos y recolección de identificadores equivalentes CURIE (`NodeNormalizationAdapter`).
+- **`name-resolution-api` (`${NAME_RESOLUTION_URL:https://name-resolution-sri.renci.org}`):** Resolución semántica de nombres/alias biológicos como fallback cuando HGNC no retorna coincidencias (`NameResolutionAdapter`).
 
 ---
 

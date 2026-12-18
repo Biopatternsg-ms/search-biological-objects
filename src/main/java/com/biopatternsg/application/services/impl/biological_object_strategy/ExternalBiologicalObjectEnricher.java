@@ -18,29 +18,102 @@ package com.biopatternsg.application.services.impl.biological_object_strategy;
 import com.biopatternsg.domain.models.BiologicalObject;
 import com.biopatternsg.domain.models.GeneOntology;
 import com.biopatternsg.domain.models.external_entities.HGNCResponse;
+import com.biopatternsg.domain.models.external_entities.NormalizedNodeResult;
 import com.biopatternsg.domain.models.external_entities.UniprotResponse;
 import com.biopatternsg.domain.port.out.external_repositories.HGNCRepository;
+import com.biopatternsg.domain.port.out.external_repositories.NodeNormalizationRepository;
 import com.biopatternsg.domain.port.out.external_repositories.UniprotRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+
+import java.util.Optional;
 
 @ApplicationScoped
 @RequiredArgsConstructor
 class ExternalBiologicalObjectEnricher {
 
+    static final String UNIPROT_CURIE_PREFIX = "UniProtKB:";
+
     private final HGNCRepository hgncRepository;
     private final UniprotRepository uniprotRepository;
+    private final NodeNormalizationRepository nodeNormalizationRepository;
 
     BiologicalObject buildFromHgnc(HGNCResponse hgncResponse) {
         BiologicalObject biologicalObject = formatHgncInformation(hgncResponse);
         addUniprotInformation(biologicalObject, biologicalObject.getUniprotId());
+        enrichWithNodeNormalization(biologicalObject);
         return biologicalObject;
     }
 
     BiologicalObject buildFromUniprot(UniprotResponse uniprotResponse, String uniprotId) {
         BiologicalObject biologicalObject = formatUniprotInformation(uniprotResponse);
         addHgncInformation(biologicalObject, uniprotId);
+        enrichWithNodeNormalization(biologicalObject);
         return biologicalObject;
+    }
+
+    Optional<NormalizedNodeResult> findNormalizedNode(String curie) {
+        if (curie == null || curie.isBlank()) {
+            return Optional.empty();
+        }
+        return nodeNormalizationRepository.findNormalizedNode(curie);
+    }
+
+    Optional<BiologicalObject> enrichFromDiscoveredIds(String hgncId, String uniprotId) {
+        BiologicalObject biologicalObject = resolveFromHgncId(hgncId);
+        String resolvedUniprotId = resolveEffectiveUniprotId(biologicalObject, uniprotId);
+        if (biologicalObject != null) {
+            addUniprotInformation(biologicalObject, resolvedUniprotId);
+            return Optional.of(biologicalObject);
+        }
+        return resolveFromUniprotId(resolvedUniprotId);
+    }
+
+    private BiologicalObject resolveFromHgncId(String hgncId) {
+        if (hgncId == null || hgncId.isBlank()) {
+            return null;
+        }
+        HGNCResponse hgncResponse = hgncRepository.findHgncIdInformation(hgncId);
+        return hgncResponse != null ? formatHgncInformation(hgncResponse) : null;
+    }
+
+    private Optional<BiologicalObject> resolveFromUniprotId(String uniprotId) {
+        if (uniprotId == null || uniprotId.isBlank()) {
+            return Optional.empty();
+        }
+        UniprotResponse uniprotResponse = uniprotRepository.findInfo(uniprotId);
+        if (uniprotResponse == null) {
+            return Optional.empty();
+        }
+        return Optional.of(formatUniprotInformation(uniprotResponse));
+    }
+
+    private String resolveEffectiveUniprotId(BiologicalObject biologicalObject, String discoveredUniprotId) {
+        if (discoveredUniprotId != null && !discoveredUniprotId.isBlank()) {
+            return discoveredUniprotId;
+        }
+        return biologicalObject != null ? biologicalObject.getUniprotId() : null;
+    }
+
+    private void enrichWithNodeNormalization(BiologicalObject biologicalObject) {
+        String curie = selectNormalizationCurie(biologicalObject);
+        if (curie == null) {
+            return;
+        }
+        nodeNormalizationRepository.findNormalizedNode(curie)
+                .map(NormalizedNodeResult::identifiers)
+                .ifPresent(biologicalObject::addIdentifiers);
+    }
+
+    private String selectNormalizationCurie(BiologicalObject biologicalObject) {
+        if (biologicalObject.getHgncId() != null && !biologicalObject.getHgncId().isBlank()) {
+            return biologicalObject.getHgncId();
+        }
+        String uniprotId = biologicalObject.getUniprotId();
+        if (uniprotId != null && !uniprotId.isBlank()) {
+            return uniprotId.startsWith(UNIPROT_CURIE_PREFIX) ? uniprotId : UNIPROT_CURIE_PREFIX + uniprotId;
+        }
+        return null;
     }
 
     private BiologicalObject formatHgncInformation(HGNCResponse hgncResponse) {

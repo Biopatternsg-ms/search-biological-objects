@@ -18,6 +18,8 @@ package com.biopatternsg.application.services.impl.biological_object_strategy;
 import com.biopatternsg.domain.models.BiologicalObject;
 import com.biopatternsg.domain.models.pipeline_config.BiologicalObjectConfig;
 import com.biopatternsg.domain.port.out.external_repositories.HGNCRepository;
+import com.biopatternsg.domain.port.out.external_repositories.NameResolutionRepository;
+import com.biopatternsg.domain.port.out.external_repositories.NodeNormalizationRepository;
 import com.biopatternsg.domain.port.out.external_repositories.UniprotRepository;
 import com.biopatternsg.domain.port.out.repositories.BiologicalObjectRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +48,12 @@ class BiologicalObjectHandlersTest {
     @Mock
     private UniprotRepository uniprotRepository;
 
+    @Mock
+    private NodeNormalizationRepository nodeNormalizationRepository;
+
+    @Mock
+    private NameResolutionRepository nameResolutionRepository;
+
     private BiologicalObjectByLocalUniprotId localUniprotHandler;
     private BiologicalObjectByLocalHgncId localHgncHandler;
     private BiologicalObjectByLocalSymbol localSymbolHandler;
@@ -56,13 +64,15 @@ class BiologicalObjectHandlersTest {
     @BeforeEach
     void setUp() {
         ExternalBiologicalObjectEnricher enricher =
-                new ExternalBiologicalObjectEnricher(hgncRepository, uniprotRepository);
+                new ExternalBiologicalObjectEnricher(hgncRepository, uniprotRepository, nodeNormalizationRepository);
+        NameResolutionFallbackResolver fallbackResolver =
+                new NameResolutionFallbackResolver(nameResolutionRepository, biologicalObjectRepository, enricher);
         localUniprotHandler = new BiologicalObjectByLocalUniprotId(biologicalObjectRepository);
         localHgncHandler = new BiologicalObjectByLocalHgncId(biologicalObjectRepository);
         localSymbolHandler = new BiologicalObjectByLocalSymbol(biologicalObjectRepository);
         externalUniprotHandler = new BiologicalObjectByUniprotId(uniprotRepository, enricher);
         externalHgncHandler = new BiologicalObjectByHgncId(hgncRepository, enricher);
-        externalSymbolHandler = new BiologicalObjectBySymbol(hgncRepository, enricher);
+        externalSymbolHandler = new BiologicalObjectBySymbol(hgncRepository, enricher, fallbackResolver);
     }
 
     @Test
