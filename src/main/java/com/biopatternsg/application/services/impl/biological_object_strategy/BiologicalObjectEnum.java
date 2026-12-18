@@ -16,12 +16,16 @@
 package com.biopatternsg.application.services.impl.biological_object_strategy;
 
 import java.util.Objects;
+import java.util.Optional;
 
 public enum BiologicalObjectEnum {
 
-    SYMBOL("symbol"), HGNC_ID("hgnc"),
-    UNIPROT_ID("uniprot"), USER_SYMBOL("user_symbol"),
-    USER_HGNC_ID("user_hgnc"), USER_UNIPROT_ID("user_uniprot");
+    SYMBOL("symbol"),
+    HGNC_ID("hgnc"),
+    UNIPROT_ID("uniprot"),
+    LOCAL_SYMBOL("local_symbol"),
+    LOCAL_HGNC_ID("local_hgnc"),
+    LOCAL_UNIPROT_ID("local_uniprot");
 
     private final String value;
 
@@ -29,13 +33,12 @@ public enum BiologicalObjectEnum {
         this.value = value;
     }
 
-    public static BiologicalObjectEnum getValue(String value) {
-        for (BiologicalObjectEnum headerEnum : values()) {
-            if (Objects.equals(headerEnum.value, value)) {
-                return headerEnum;
+    public static Optional<BiologicalObjectEnum> getValue(String value) {
+        for (BiologicalObjectEnum entry : values()) {
+            if (Objects.equals(entry.value, value)) {
+                return Optional.of(entry);
             }
         }
-        return null;
+        return Optional.empty();
     }
-
 }

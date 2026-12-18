@@ -16,60 +16,69 @@
 package com.biopatternsg.application.services.impl.biological_object_strategy;
 
 import com.biopatternsg.application.services.BiologicalObjectSearchService;
+import com.biopatternsg.domain.exceptions.ApiException;
+import com.biopatternsg.domain.exceptions.GeneralError;
 import com.biopatternsg.domain.models.BiologicalObject;
 import com.biopatternsg.domain.models.pipeline_config.BiologicalObjectConfig;
+import io.quarkus.arc.All;
 import jakarta.enterprise.context.ApplicationScoped;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+
 @ApplicationScoped
-public class BiologicalObjectSearch implements BiologicalObjectSearchService, ChainResponsibility {
+public class BiologicalObjectSearch implements BiologicalObjectSearchService {
 
-    private final BiologicalObjectBySymbol biologicalObjectBySymbol;
-    private final BiologicalObjectByHgncId biologicalObjectByHgncId;
-    private final BiologicalObjectByUniprotId biologicalObjectByUniprotId;
-    private final BiologicalObjectByUserUniprotId biologicalObjectByUserUniprotId;
-    private final BiologicalObjectByUserHgncId biologicalObjectByUserHgncId;
-    private final BiologicalObjectByUserSymbol biologicalObjectByUserSymbol;
-    private final BiologicalObjectContext biologicalObjectContext;
+    private final List<BiologicalObjectChainHandler> handlers;
 
-    public BiologicalObjectSearch(
-            BiologicalObjectBySymbol biologicalObjectBySymbol,
-            BiologicalObjectByHgncId biologicalObjectByHgncId,
-            BiologicalObjectByUniprotId biologicalObjectByUniprotId,
-            BiologicalObjectByUserUniprotId biologicalObjectByUserUniprotId,
-            BiologicalObjectByUserHgncId biologicalObjectByUserHgncId,
-            BiologicalObjectByUserSymbol biologicalObjectByUserSymbol,
-            BiologicalObjectContext biologicalObjectContext) {
-        this.biologicalObjectBySymbol = biologicalObjectBySymbol;
-        this.biologicalObjectByHgncId = biologicalObjectByHgncId;
-        this.biologicalObjectByUniprotId = biologicalObjectByUniprotId;
-        this.biologicalObjectByUserUniprotId = biologicalObjectByUserUniprotId;
-        this.biologicalObjectByUserHgncId = biologicalObjectByUserHgncId;
-        this.biologicalObjectByUserSymbol = biologicalObjectByUserSymbol;
-        this.biologicalObjectContext = biologicalObjectContext;
-
-        this.biologicalObjectByUserUniprotId.setNext(this.biologicalObjectByUserHgncId);
-        this.biologicalObjectByUserHgncId.setNext(this.biologicalObjectByUserSymbol);
-        this.biologicalObjectByUserSymbol.setNext(this.biologicalObjectByUniprotId);
-        this.biologicalObjectByUniprotId.setNext(this.biologicalObjectByHgncId);
-        this.biologicalObjectByHgncId.setNext(this.biologicalObjectBySymbol);
+    public BiologicalObjectSearch(@All List<BiologicalObjectChainHandler> handlers) {
+        this.handlers = handlers.stream()
+                .sorted(Comparator.comparingInt(BiologicalObjectChainHandler::order))
+                .toList();
     }
 
     @Override
     public BiologicalObject findByTypeAndValue(String type, String value) {
-        return biologicalObjectContext.load(type).execute(value);
-    }
-
-    @Override
-    public void setNext(ChainResponsibility chainResponsibility) {
-    }
-
-    @Override
-    public ChainResponsibility getNext() {
-        return null;
+        if (type == null) {
+            throw new ApiException(GeneralError.BAD_REQUEST, 400, "Biological object type must not be null");
+        }
+        BiologicalObjectEnum lookupType = BiologicalObjectEnum.getValue(type)
+                .orElseThrow(() -> new ApiException(
+                        GeneralError.BAD_REQUEST, 400, "Unsupported biological object type: " + type));
+        BiologicalObjectConfig config = toConfig(lookupType, value);
+        return executeChain(config, BiologicalObjectSearchScope.LOCAL_ONLY).orElse(null);
     }
 
     @Override
     public BiologicalObject request(BiologicalObjectConfig biologicalObjectConfig) {
-        return biologicalObjectByUserUniprotId.request(biologicalObjectConfig);
+        if (biologicalObjectConfig == null) {
+            throw new ApiException(GeneralError.BAD_REQUEST, 400, "Biological object config must not be null");
+        }
+        return executeChain(biologicalObjectConfig, BiologicalObjectSearchScope.ALL)
+                .orElseGet(() -> buildFallback(biologicalObjectConfig));
+    }
+
+    private Optional<BiologicalObject> executeChain(
+            BiologicalObjectConfig config, BiologicalObjectSearchScope scope) {
+        return handlers.stream()
+                .filter(handler -> handler.supports(scope))
+                .map(handler -> handler.handle(config))
+                .flatMap(Optional::stream)
+                .findFirst();
+    }
+
+    private BiologicalObjectConfig toConfig(BiologicalObjectEnum lookupType, String value) {
+        return switch (lookupType) {
+            case LOCAL_UNIPROT_ID, UNIPROT_ID -> BiologicalObjectConfig.builder().uniprotId(value).build();
+            case LOCAL_HGNC_ID, HGNC_ID -> BiologicalObjectConfig.builder().hgncId(value).build();
+            case LOCAL_SYMBOL, SYMBOL -> BiologicalObjectConfig.builder().symbol(value).build();
+        };
+    }
+
+    private BiologicalObject buildFallback(BiologicalObjectConfig config) {
+        return BiologicalObject.builder()
+                .symbol(config.getSymbol())
+                .build();
     }
 }

@@ -12,7 +12,7 @@
 
 `search-biological-objects` es el microservicio encargado de la **búsqueda, resolución, enriquecimiento y consulta de objetos biológicos** dentro del ecosistema **BioPatternsG**. Sus responsabilidades principales incluyen:
 
-1. **Búsqueda y Gestión de Objetos Biológicos (`BiologicalObject`):** Resolución de genes y proteínas mediante estrategias en cadena (base de datos local por usuario/global y fuentes externas como **UniProt** y **HGNC**), búsqueda por sinónimos, consulta por pipeline/nivel, actualización de `meshId` y resolución de jerarquías (padre, hermanos e hijos) mediante ontologías.
+1. **Búsqueda y Gestión de Objetos Biológicos (`BiologicalObject`):** Resolución de genes y proteínas mediante una cadena de responsabilidad stateless ordenada por prioridad (base de datos local global `local_*` y fuentes externas como **UniProt** y **HGNC**), búsqueda por sinónimos, consulta por pipeline/nivel, actualización de `meshId` y resolución de jerarquías (padre, hermanos e hijos) mediante ontologías.
 2. **Objetos Minados y Descubrimiento (`MinedObject`):** Consulta de objetos expertos y objetos minados en literatura científica asociados a un pipeline y nivel.
 3. **Factores de Transcripción (`TranscriptionFactor`):** Consulta e integración de sitios de unión y factores de transcripción desde fuentes externas (**TFBIND**, **JASPAR**).
 4. **Complejos Proteicos (`Complex`):** Búsqueda de complejos macromoleculares en **PDBe**.
@@ -90,7 +90,7 @@ com.biopatternsg/
 │
 ├── application/                 <-- Capa de Aplicación
 │   ├── services/                <-- Interfaces de servicios de aplicación
-│   │   └── impl/                <-- Implementaciones de servicios y estrategias (biological_object_strategy, discovery_object_strategy)
+│   │   └── impl/                <-- Implementaciones de servicios y cadenas de resolución (biological_object_strategy: cadena stateless `local_*` + externos; discovery_object_strategy)
 │   └── usecase/                 <-- Casos de uso concretos (*UseCase.java)
 │
 └── infrastructure/              <-- Capa de Infraestructura (Quarkus, MongoDB, HTTP)
@@ -138,7 +138,7 @@ Ubicación: `com.biopatternsg.application.usecase.*` (Catálogo e índice genera
 
 | Caso de Uso | Puerto In | Responsabilidad | Documento |
 |---|---|---|---|
-| `FindBiologicalObjectUseCase` | `FindBiologicalObject` | Busca un objeto biológico por tipo y valor usando cadena de responsabilidad (DB local y APIs externas). | [`FindBiologicalObjectUseCase.md`](use_cases/FindBiologicalObjectUseCase.md) |
+| `FindBiologicalObjectUseCase` | `FindBiologicalObject` | Busca un objeto biológico en base de datos local por tipo (`local_uniprot`, `local_hgnc`, `local_symbol`, `uniprot`, `hgnc`, `symbol`) y valor usando la cadena de responsabilidad unificada en alcance `LOCAL_ONLY`. | [`FindBiologicalObjectUseCase.md`](use_cases/FindBiologicalObjectUseCase.md) |
 | `FindBiologicalObjectsBySynonymUseCase` | `FindBiologicalObjectsBySynonym` | Busca objetos biológicos en base de datos filtrando por coincidencias en `synonyms`. | [`FindBiologicalObjectsBySynonymUseCase.md`](use_cases/FindBiologicalObjectsBySynonymUseCase.md) |
 | `FindBiologicalObjectsByPipelineIdAndLevelUseCase` | `FindBiologicalObjectsByPipelineAndLevel` | Obtiene objetos biológicos (nombres y sinónimos) asociados a un `pipelineId` y nivel. | [`FindBiologicalObjectsByPipelineIdAndLevelUseCase.md`](use_cases/FindBiologicalObjectsByPipelineIdAndLevelUseCase.md) |
 | `FindBiologicalObjectFatherBrothersAndSonsUseCase` | `FindBiologicalObjectFatherBrothersAndSons` | Obtiene objetos biológicos relacionados jerárquicamente (padre, hermanos e hijos). | [`FindBiologicalObjectFatherBrothersAndSonsUseCase.md`](use_cases/FindBiologicalObjectFatherBrothersAndSonsUseCase.md) |

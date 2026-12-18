@@ -16,9 +16,15 @@
 package com.biopatternsg.application.services.impl.biological_object_strategy;
 
 import com.biopatternsg.domain.models.BiologicalObject;
+import com.biopatternsg.domain.models.pipeline_config.BiologicalObjectConfig;
 
-public interface BuildBiologicalObjectStrategy {
+import java.util.Optional;
 
-    BiologicalObject execute(String value);
+interface BiologicalObjectChainHandler {
 
+    int order();
+
+    boolean supports(BiologicalObjectSearchScope scope);
+
+    Optional<BiologicalObject> handle(BiologicalObjectConfig config);
 }
