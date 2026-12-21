@@ -47,6 +47,7 @@ public final class BiologicalObjectDtoMapper {
                 model.getGeneFamilies(),
                 model.getTissues(),
                 model.getPrevSymbol(),
+                model.getIdentifiers(),
                 TranscriptionFactorMapper.toDto(model.getTranscriptionFactor())
         );
     }

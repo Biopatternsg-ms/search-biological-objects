@@ -34,6 +34,7 @@ public record BiologicalObjectDetailDTO(
         List<String> geneFamilies,
         List<String> tissues,
         List<String> prevSymbol,
+        List<String> identifiers,
         TranscriptionFactorDTO transcriptionFactor
 ) {
 }

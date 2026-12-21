@@ -21,40 +21,32 @@ import com.biopatternsg.domain.port.out.repositories.BiologicalObjectRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 
+import java.util.Optional;
+
 @ApplicationScoped
 @RequiredArgsConstructor
-public class BiologicalObjectByUserUniprotId implements BuildBiologicalObjectStrategy, ChainResponsibility {
+public class BiologicalObjectByLocalSymbol implements BiologicalObjectChainHandler {
+
+    private static final int ORDER = 30;
 
     private final BiologicalObjectRepository biologicalObjectRepository;
-    private ChainResponsibility next;
 
     @Override
-    public BiologicalObject execute(String value) {
-        return biologicalObjectRepository.findByUniprotId(value);
+    public int order() {
+        return ORDER;
     }
 
     @Override
-    public void setNext(ChainResponsibility chainResponsibility) {
-        this.next = chainResponsibility;
+    public boolean supports(BiologicalObjectSearchScope scope) {
+        return scope == BiologicalObjectSearchScope.ALL || scope == BiologicalObjectSearchScope.LOCAL_ONLY;
     }
 
     @Override
-    public ChainResponsibility getNext() {
-        return this.next;
-    }
-
-    @Override
-    public BiologicalObject request(BiologicalObjectConfig biologicalObjectConfig) {
-
-        if(biologicalObjectConfig.getUniprotId() == null || biologicalObjectConfig.getUniprotId().isEmpty()){
-            return next.request(biologicalObjectConfig);
+    public Optional<BiologicalObject> handle(BiologicalObjectConfig config) {
+        String symbol = config.getSymbol();
+        if (symbol == null || symbol.isBlank()) {
+            return Optional.empty();
         }
-
-        var biologicalObject = execute(biologicalObjectConfig.getUniprotId());
-        if(biologicalObject == null){
-            return next.request(biologicalObjectConfig);
-        }
-
-        return biologicalObject;
+        return Optional.ofNullable(biologicalObjectRepository.findBySymbol(symbol));
     }
 }

@@ -13,14 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.biopatternsg.application.services.impl.biological_object_strategy;
+package com.biopatternsg.domain.models.external_entities;
 
-import com.biopatternsg.domain.models.BiologicalObject;
-import com.biopatternsg.domain.models.pipeline_config.BiologicalObjectConfig;
+import java.util.Set;
 
-public interface ChainResponsibility {
-
-    void setNext(ChainResponsibility chainResponsibility);
-    ChainResponsibility getNext();
-    BiologicalObject request(BiologicalObjectConfig biologicalObjectConfig);
+public record NameResolutionResult(
+        String curie,
+        String label,
+        Set<String> synonyms
+) {
 }

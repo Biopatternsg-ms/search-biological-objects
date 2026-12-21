@@ -13,12 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.biopatternsg.application.services.impl.biological_object_strategy;
+package com.biopatternsg.infrastructure.clients.model.node_normalization;
 
-import com.biopatternsg.domain.models.BiologicalObject;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
-public interface BuildBiologicalObjectStrategy {
-
-    BiologicalObject execute(String value);
-
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record EquivalentIdentifierDTO(
+        String identifier,
+        String label
+) {
 }

@@ -24,6 +24,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Modifier;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -81,10 +82,16 @@ class PersistenceMappersTest {
         BiologicalObjectCollection collectionWithoutId = BiologicalObjectCollection.builder()
                 .symbol("TP53")
                 .name("Tumor protein p53")
+                .identifiers(List.of("NCBIGene:7157", "HGNC:11998"))
                 .build();
         BiologicalObject mapped = BiologicalObjectMapper.toBiologicalObject(collectionWithoutId);
         assertNotNull(mapped);
         assertNull(mapped.getId());
         assertEquals("TP53", mapped.getSymbol());
+        assertEquals(List.of("NCBIGene:7157", "HGNC:11998"), mapped.getIdentifiers());
+
+        BiologicalObjectCollection mappedBack = BiologicalObjectMapper.toBiologicalObjectCollection(mapped);
+        assertNotNull(mappedBack);
+        assertEquals(List.of("NCBIGene:7157", "HGNC:11998"), mappedBack.getIdentifiers());
     }
 }
