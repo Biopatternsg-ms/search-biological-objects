@@ -16,6 +16,7 @@
 package com.biopatternsg.application.services.impl.discovery_object_strategy;
 
 import com.biopatternsg.application.services.BiologicalObjectSearchService;
+import com.biopatternsg.application.services.OntologiesService;
 import com.biopatternsg.domain.models.Complex;
 import com.biopatternsg.domain.models.pipeline_config.BiologicalObjectConfig;
 import com.biopatternsg.domain.port.out.external_repositories.PdbRepository;
@@ -36,6 +37,7 @@ public class DiscoveryObjectByPdb implements DiscoveryObjectStrategy{
     private final PdbRepository pdbRepository;
     private final BiologicalObjectSearchService biologicalObjectSearchService;
     private final BiologicalObjectRepository biologicalObjectRepository;
+    private final OntologiesService ontologiesService;
 
     private static final Pattern UNIPROT_ID =
             Pattern.compile("^([OPQJ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})$");
@@ -73,6 +75,8 @@ public class DiscoveryObjectByPdb implements DiscoveryObjectStrategy{
             return biologicalObject.getId();
         }
         biologicalObject = biologicalObjectRepository.save(biologicalObject);
+        ontologiesService.buildGeneOntologyTree(biologicalObject.getGeneOntology());
+        ontologiesService.buildMeshOntologyTree(biologicalObject);
         return biologicalObject.getId();
     }
 }

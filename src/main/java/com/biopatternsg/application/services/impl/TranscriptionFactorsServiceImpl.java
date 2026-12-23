@@ -101,6 +101,7 @@ public class TranscriptionFactorsServiceImpl implements TranscriptionFactorsServ
             biologicalObject.setTranscriptionFactor(transcriptionFactor);
             biologicalObject = biologicalObjectRepository.save(biologicalObject);
             ontologiesService.buildGeneOntologyTree(biologicalObject.getGeneOntology());
+            ontologiesService.buildMeshOntologyTree(biologicalObject);
         }
         return biologicalObject.getId();
     }
