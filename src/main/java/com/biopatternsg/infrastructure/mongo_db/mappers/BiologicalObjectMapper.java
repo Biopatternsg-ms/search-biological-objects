@@ -33,6 +33,7 @@ public final class BiologicalObjectMapper {
                 .id(biologicalObjectCollection.id != null ? biologicalObjectCollection.id.toString() : null)
                 .hgncId(biologicalObjectCollection.getHgncId())
                 .uniprotId(biologicalObjectCollection.getUniprotId())
+                .meshId(biologicalObjectCollection.getMeshId())
                 .symbol(biologicalObjectCollection.getSymbol())
                 .name(biologicalObjectCollection.getName())
                 .locusType(biologicalObjectCollection.getLocusType())
