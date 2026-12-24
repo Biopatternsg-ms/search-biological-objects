@@ -82,16 +82,22 @@ class PersistenceMappersTest {
         BiologicalObjectCollection collectionWithoutId = BiologicalObjectCollection.builder()
                 .symbol("TP53")
                 .name("Tumor protein p53")
+                .meshId("68016159")
                 .identifiers(List.of("NCBIGene:7157", "HGNC:11998"))
+                .biotypes(List.of("PROTEIN", "GENE"))
                 .build();
         BiologicalObject mapped = BiologicalObjectMapper.toBiologicalObject(collectionWithoutId);
         assertNotNull(mapped);
         assertNull(mapped.getId());
         assertEquals("TP53", mapped.getSymbol());
+        assertEquals("68016159", mapped.getMeshId());
         assertEquals(List.of("NCBIGene:7157", "HGNC:11998"), mapped.getIdentifiers());
+        assertEquals(List.of("PROTEIN", "GENE"), mapped.getBiotypes());
 
         BiologicalObjectCollection mappedBack = BiologicalObjectMapper.toBiologicalObjectCollection(mapped);
         assertNotNull(mappedBack);
+        assertEquals("68016159", mappedBack.getMeshId());
         assertEquals(List.of("NCBIGene:7157", "HGNC:11998"), mappedBack.getIdentifiers());
+        assertEquals(List.of("PROTEIN", "GENE"), mappedBack.getBiotypes());
     }
 }

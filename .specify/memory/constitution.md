@@ -55,7 +55,7 @@ Mapping and structural naming conventions MUST be strictly enforced:
 
 ## Technology & Integration Constraints
 
-- **Stack:** Java 21, Quarkus 3.31.4, Lombok, MongoDB with Panache (`BiologicalObjectCollection`, `MinedObjectCollection`).
+- **Stack:** Java 21, Quarkus 3.31.4, Lombok, MongoDB with Panache (`BiologicalObjectCollection`, `MinedObjectCollection`), RabbitMQ with SmallRye Reactive Messaging (`quarkus-messaging-rabbitmq`).
 - **Internal Microservice Integrations:** Consumed via MicroProfile REST Clients and wrapped by outbound adapters for `config-and-control`, `ontologies`, and `pubmed-integration`.
 - **External Biological APIs:** Consumed via MicroProfile REST Clients and outbound adapters for `UniProt`, `HGNC`, `UCSC Genome / BLAT`, `TFBIND`, `JASPAR`, and `PDBe`.
 
