@@ -67,20 +67,23 @@ public class BiologicalObject {
         return Set.copyOf(this.synonyms);
     }
 
-    public void addSynonyms(Collection<String> newSynonyms) {
+    public boolean addSynonyms(Collection<String> newSynonyms) {
         if (newSynonyms == null || newSynonyms.isEmpty()) {
-            return;
+            return false;
         }
         if (this.synonyms == null) {
             this.synonyms = new HashSet<>();
         } else if (!(this.synonyms instanceof HashSet)) {
             this.synonyms = new HashSet<>(this.synonyms);
         }
+        boolean added = false;
         for (String newSynonym : newSynonyms) {
             if (newSynonym != null && !newSynonym.trim().isEmpty() && !containsIgnoreCase(newSynonym)) {
                 this.synonyms.add(newSynonym);
+                added = true;
             }
         }
+        return added;
     }
 
     public void addIdentifiers(Collection<String> newIdentifiers) {
@@ -99,23 +102,26 @@ public class BiologicalObject {
         }
     }
 
-    public void addBiotypes(Collection<String> newBiotypes) {
+    public boolean addBiotypes(Collection<String> newBiotypes) {
         if (newBiotypes == null || newBiotypes.isEmpty()) {
-            return;
+            return false;
         }
         if (this.biotypes == null) {
             this.biotypes = new ArrayList<>();
         } else if (!(this.biotypes instanceof ArrayList)) {
             this.biotypes = new ArrayList<>(this.biotypes);
         }
+        boolean added = false;
         for (String biotype : newBiotypes) {
             if (biotype != null && !biotype.isBlank()) {
                 String normalized = biotype.trim().toUpperCase(Locale.ROOT);
                 if (!containsBiotypeIgnoreCase(normalized)) {
                     this.biotypes.add(normalized);
+                    added = true;
                 }
             }
         }
+        return added;
     }
 
     private boolean containsBiotypeIgnoreCase(String normalizedBiotype) {

@@ -18,7 +18,9 @@ package com.biopatternsg.infrastructure.adapters.out.repositories;
 import com.biopatternsg.domain.models.BiologicalObject;
 import com.biopatternsg.infrastructure.mongo_db.collections.BiologicalObjectCollection;
 import com.biopatternsg.infrastructure.mongo_db.repositories.BiologicalObjectRepositoryDB;
-import io.quarkus.mongodb.panache.PanacheQuery;
+import com.mongodb.client.FindIterable;
+import com.mongodb.client.MongoCollection;
+import com.mongodb.client.model.Filters;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,12 +29,13 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -80,20 +83,23 @@ class BiologicalObjectRepositoryAdapterTest {
     }
 
     @Test
-    @DisplayName("BiologicalObjectRepositoryDB.findBySynonymIgnoreCase should escape regex metacharacters and anchor exact match")
+    @DisplayName("BiologicalObjectRepositoryDB.findBySynonymIgnoreCase should query exact equality with case-insensitive collation")
     @SuppressWarnings("unchecked")
-    void repositoryDbShouldUseAnchoredEscapedCaseInsensitiveRegex() {
+    void repositoryDbShouldUseExactMatchWithCaseInsensitiveCollation() {
         BiologicalObjectRepositoryDB spyDb = spy(new BiologicalObjectRepositoryDB());
-        PanacheQuery<BiologicalObjectCollection> query = mock(PanacheQuery.class);
+        MongoCollection<BiologicalObjectCollection> collection = mock(MongoCollection.class);
+        FindIterable<BiologicalObjectCollection> findIterable = mock(FindIterable.class);
         String input = " IL-1(BETA)+ ";
-        String expectedRegex = "^" + Pattern.quote("IL-1(BETA)+") + "$";
 
-        doReturn(query).when(spyDb).find(eq("{'synonyms': {$regex: ?1, $options: 'i'}}"), eq(expectedRegex));
-        when(query.list()).thenReturn(List.of());
+        doReturn(collection).when(spyDb).mongoCollection();
+        when(collection.find(eq(Filters.eq("synonyms", "IL-1(BETA)+")))).thenReturn(findIterable);
+        when(findIterable.collation(BiologicalObjectRepositoryDB.CASE_INSENSITIVE_COLLATION)).thenReturn(findIterable);
+        when(findIterable.into(any())).thenReturn(new ArrayList<>());
 
         List<BiologicalObjectCollection> result = spyDb.findBySynonymIgnoreCase(input);
 
         assertTrue(result.isEmpty());
-        verify(spyDb).find("{'synonyms': {$regex: ?1, $options: 'i'}}", expectedRegex);
+        verify(collection).find(Filters.eq("synonyms", "IL-1(BETA)+"));
+        verify(findIterable).collation(BiologicalObjectRepositoryDB.CASE_INSENSITIVE_COLLATION);
     }
 }

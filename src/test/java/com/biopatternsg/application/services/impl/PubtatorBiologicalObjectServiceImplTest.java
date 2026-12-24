@@ -85,6 +85,30 @@ class PubtatorBiologicalObjectServiceImplTest {
     }
 
     @Test
+    @DisplayName("Should skip MongoDB update when local match already contains all incoming synonyms and biotypes")
+    void shouldSkipUpdateWhenLocalMatchHasNoNewMetadata() {
+        BiologicalObject existing = BiologicalObject.builder()
+                .id("bio-1")
+                .symbol("cholesterol")
+                .synonyms(new HashSet<>(Set.of("cholesterol")))
+                .biotypes(List.of("LIGAND"))
+                .build();
+        PubtatorBiologicalObject incoming = new PubtatorBiologicalObject(
+                "CHOLESTEROL",
+                List.of("ligand"),
+                List.of("CHOLESTEROL")
+        );
+
+        when(biologicalObjectRepository.findBySynonymIgnoreCase("CHOLESTEROL")).thenReturn(List.of(existing));
+
+        service.upsert(incoming);
+
+        verify(biologicalObjectRepository, never()).update(any());
+        verify(biologicalObjectRepository, never()).save(any());
+        verifyNoInteractions(biologicalObjectSearchService, ontologiesService);
+    }
+
+    @Test
     @DisplayName("Should update all matched local objects when multiple records share the synonym")
     void shouldUpdateMultipleLocalMatches() {
         BiologicalObject first = BiologicalObject.builder().id("bio-1").symbol("A").build();

@@ -45,8 +45,12 @@ public class PubtatorBiologicalObjectServiceImpl implements PubtatorBiologicalOb
         }
         List<BiologicalObject> matches = biologicalObjectRepository.findBySynonymIgnoreCase(pubtatorObject.name());
         if (matches != null && !matches.isEmpty()) {
-            updateLocalMatches(matches, pubtatorObject);
-            log.info("Updated {} local biological object(s) matched by synonym '{}'", matches.size(), pubtatorObject.name());
+            int updatedCount = updateLocalMatches(matches, pubtatorObject);
+            if (updatedCount > 0) {
+                log.info("Updated {} local biological object(s) matched by synonym '{}'", updatedCount, pubtatorObject.name());
+            } else {
+                log.debug("No new synonyms or biotypes to update for '{}' ({} match(es))", pubtatorObject.name(), matches.size());
+            }
             return;
         }
         resolveAndPersist(pubtatorObject);
@@ -56,11 +60,15 @@ public class PubtatorBiologicalObjectServiceImpl implements PubtatorBiologicalOb
         return item == null || item.name() == null || item.name().isBlank();
     }
 
-    private void updateLocalMatches(List<BiologicalObject> matches, PubtatorBiologicalObject item) {
+    private int updateLocalMatches(List<BiologicalObject> matches, PubtatorBiologicalObject item) {
+        int updatedCount = 0;
         for (BiologicalObject matched : matches) {
-            mergePubtatorMetadata(matched, item);
-            biologicalObjectRepository.update(matched);
+            if (mergePubtatorMetadata(matched, item)) {
+                biologicalObjectRepository.update(matched);
+                updatedCount++;
+            }
         }
+        return updatedCount;
     }
 
     private void resolveAndPersist(PubtatorBiologicalObject item) {
@@ -83,10 +91,11 @@ public class PubtatorBiologicalObjectServiceImpl implements PubtatorBiologicalOb
         triggerOntologies(saved);
     }
 
-    private void mergePubtatorMetadata(BiologicalObject target, PubtatorBiologicalObject item) {
-        target.addSynonyms(List.of(item.name()));
-        target.addSynonyms(item.synonyms());
-        target.addBiotypes(item.biotypes());
+    private boolean mergePubtatorMetadata(BiologicalObject target, PubtatorBiologicalObject item) {
+        boolean nameAdded = target.addSynonyms(List.of(item.name()));
+        boolean synonymsAdded = target.addSynonyms(item.synonyms());
+        boolean biotypesAdded = target.addBiotypes(item.biotypes());
+        return nameAdded || synonymsAdded || biotypesAdded;
     }
 
     private void triggerOntologies(BiologicalObject saved) {
