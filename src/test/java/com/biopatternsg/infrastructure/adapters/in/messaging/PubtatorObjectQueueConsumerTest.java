@@ -70,6 +70,22 @@ class PubtatorObjectQueueConsumerTest {
     }
 
     @Test
+    @DisplayName("Should safely skip payload with missing or blank name without invoking inbound port")
+    void shouldSkipPayloadWithNullOrBlankName() {
+        JsonObject missingName = new JsonObject()
+                .put("biotypes", new JsonArray().add("PROTEIN"))
+                .put("synonyms", new JsonArray().add("CYP7A1"));
+        JsonObject blankName = new JsonObject()
+                .put("name", "   ")
+                .put("biotypes", new JsonArray().add("PROTEIN"))
+                .put("synonyms", new JsonArray().add("CYP7A1"));
+
+        assertDoesNotThrow(() -> consumer.consume(missingName));
+        assertDoesNotThrow(() -> consumer.consume(blankName));
+        verifyNoInteractions(processPubtatorBiologicalObject);
+    }
+
+    @Test
     @DisplayName("Should catch and isolate malformed JsonObject deserialization errors without rethrowing")
     void shouldIsolateMalformedPayloadErrors() {
         JsonObject malformed = new JsonObject()

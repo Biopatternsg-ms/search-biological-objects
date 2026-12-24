@@ -25,17 +25,6 @@ public final class PubtatorMessageMapper {
     private PubtatorMessageMapper() {
     }
 
-    public static PubtatorObjectMessage toMessage(PubtatorBiologicalObject model) {
-        if (model == null) {
-            return null;
-        }
-        return new PubtatorObjectMessage(
-                model.name(),
-                model.biotypes() == null ? List.of() : model.biotypes(),
-                model.synonyms() == null ? List.of() : model.synonyms()
-        );
-    }
-
     public static PubtatorBiologicalObject toDomain(PubtatorObjectMessage message) {
         if (message == null) {
             return null;

@@ -16,18 +16,14 @@
 package com.biopatternsg.infrastructure.adapters.mappers;
 
 import com.biopatternsg.domain.models.BiologicalObject;
-import com.biopatternsg.domain.models.PubtatorBiologicalObject;
 import com.biopatternsg.infrastructure.adapters.dtos.BiologicalObjectDetailDTO;
-import com.biopatternsg.infrastructure.adapters.dtos.PubtatorBiologicalObjectRequest;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BiologicalObjectDtoMapperTest {
 
@@ -55,27 +51,5 @@ class BiologicalObjectDtoMapperTest {
     @Test
     void toDetailDto_shouldReturnNullWhenInputIsNull() {
         assertNull(BiologicalObjectDtoMapper.toDetailDto(null));
-    }
-
-    @Test
-    void pubtatorRequestListToModels_shouldMapRequestsAndHandleNulls() {
-        assertNull(BiologicalObjectDtoMapper.pubtatorRequestToModel(null));
-        assertTrue(BiologicalObjectDtoMapper.pubtatorRequestListToModels(null).isEmpty());
-        assertTrue(BiologicalObjectDtoMapper.pubtatorRequestListToModels(List.of()).isEmpty());
-
-        PubtatorBiologicalObjectRequest req = new PubtatorBiologicalObjectRequest(
-                "CYP11A1",
-                List.of("PROTEIN"),
-                List.of("CYP11A1", "CYTOCHROME P450SCC")
-        );
-
-        List<PubtatorBiologicalObject> models = BiologicalObjectDtoMapper.pubtatorRequestListToModels(
-                Arrays.asList(req, null)
-        );
-
-        assertEquals(1, models.size());
-        assertEquals("CYP11A1", models.get(0).name());
-        assertEquals(List.of("PROTEIN"), models.get(0).biotypes());
-        assertEquals(List.of("CYP11A1", "CYTOCHROME P450SCC"), models.get(0).synonyms());
     }
 }

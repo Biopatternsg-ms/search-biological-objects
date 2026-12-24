@@ -22,7 +22,7 @@ Built with **Quarkus (Java 21)** and **MongoDB**, it follows **Hexagonal Archite
 - **Language & Runtime:** Java 21
 - **Framework:** Quarkus `3.31.4` (`quarkus-rest-jackson`, `quarkus-arc`, `quarkus-rest-client-jackson`)
 - **Database:** MongoDB (`quarkus-mongodb-panache`)
-- **Messaging:** RabbitMQ (`quarkus-messaging-rabbitmq`, SmallRye Reactive Messaging)
+- **Messaging:** RabbitMQ (`quarkus-messaging-rabbitmq`, SmallRye Reactive Messaging — consumer-only on `pubtator-objects-in`)
 - **Resilience & Async:** SmallRye Fault Tolerance (retries), SmallRye Context Propagation
 - **API Docs & Observability:** SmallRye OpenAPI, Swagger UI, Micrometer Prometheus
 - **Quality & Architecture Gates:** ArchUnit (`archunit-junit5`), JUnit 5, Mockito, REST Assured, PMD, License Maven Plugin
@@ -168,7 +168,6 @@ Full request/response schemas are available via Swagger UI at `/q/swagger-ui`.
 | `POST` | `/biological-object/name-and-synonyms` | `BiologicalObjectController` | List biological objects with names and synonyms by pipeline and level. |
 | `POST` | `/biological-object/get-expert-objects` | `BiologicalObjectController` | List expert biological objects (without transcription factor) by pipeline and level. |
 | `POST` | `/biological-object/father-brothers-and-sons` | `BiologicalObjectController` | Retrieve a biological object with its parent, siblings, and children. |
-| `POST` | `/biological-object/pubtator` | `BiologicalObjectController` | Upsert PubTator-discovered biological objects asynchronously (`202 Accepted`). |
 | `GET` | `/biological-object/complex/{uniprotId}` | `ComplexController` | Retrieve PDBe protein complexes by UniProt ID. |
 | `POST` | `/biological-object/launch-pipeline` | `PipelineController` | Trigger asynchronous biological pipeline processing (`202 Accepted`). |
 | `POST` | `/transcription-factor/by-promoter-region` | `TranscriptionFactorController` | Find transcription factors via TFBIND. |

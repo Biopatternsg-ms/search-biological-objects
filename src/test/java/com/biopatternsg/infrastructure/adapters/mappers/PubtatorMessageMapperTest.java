@@ -30,47 +30,36 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PubtatorMessageMapperTest {
 
     @Test
-    @DisplayName("Should return null when mapping null model or null message")
-    void shouldReturnNullForNullInputs() {
-        assertNull(PubtatorMessageMapper.toMessage(null));
+    @DisplayName("Should return null when mapping null PubtatorObjectMessage")
+    void shouldReturnNullForNullMessage() {
         assertNull(PubtatorMessageMapper.toDomain(null));
     }
 
     @Test
-    @DisplayName("Should map PubtatorBiologicalObject to PubtatorObjectMessage and back")
-    void shouldMapRoundTrip() {
-        PubtatorBiologicalObject model = new PubtatorBiologicalObject(
-                "CHOLESTEROL",
-                List.of("LIGAND"),
-                List.of("CHOLESTEROL", "Cholest-5-en-3-ol")
+    @DisplayName("Should map PubtatorObjectMessage to PubtatorBiologicalObject")
+    void shouldMapMessageToDomain() {
+        PubtatorObjectMessage message = new PubtatorObjectMessage(
+                "CYP7A1",
+                List.of("GENE", "PROTEIN"),
+                List.of("CYP7A1", "CP7A")
         );
 
-        PubtatorObjectMessage message = PubtatorMessageMapper.toMessage(model);
-        assertNotNull(message);
-        assertEquals("CHOLESTEROL", message.name());
-        assertEquals(List.of("LIGAND"), message.biotypes());
-        assertEquals(List.of("CHOLESTEROL", "Cholest-5-en-3-ol"), message.synonyms());
+        PubtatorBiologicalObject domain = PubtatorMessageMapper.toDomain(message);
 
-        PubtatorBiologicalObject restored = PubtatorMessageMapper.toDomain(message);
-        assertNotNull(restored);
-        assertEquals(model.name(), restored.name());
-        assertEquals(model.biotypes(), restored.biotypes());
-        assertEquals(model.synonyms(), restored.synonyms());
+        assertNotNull(domain);
+        assertEquals("CYP7A1", domain.name());
+        assertEquals(List.of("GENE", "PROTEIN"), domain.biotypes());
+        assertEquals(List.of("CYP7A1", "CP7A"), domain.synonyms());
     }
 
     @Test
-    @DisplayName("Should normalize null lists to empty lists in PubtatorObjectMessage")
+    @DisplayName("Should normalize null lists in PubtatorObjectMessage to empty lists")
     void shouldNormalizeNullListsToEmptyLists() {
-        PubtatorBiologicalObject model = new PubtatorBiologicalObject("TP53", null, null);
+        PubtatorBiologicalObject domain = PubtatorMessageMapper.toDomain(new PubtatorObjectMessage("TP53", null, null));
 
-        PubtatorObjectMessage message = PubtatorMessageMapper.toMessage(model);
-        assertNotNull(message);
-        assertTrue(message.biotypes().isEmpty());
-        assertTrue(message.synonyms().isEmpty());
-
-        PubtatorBiologicalObject restored = PubtatorMessageMapper.toDomain(new PubtatorObjectMessage("TP53", null, null));
-        assertNotNull(restored);
-        assertTrue(restored.biotypes().isEmpty());
-        assertTrue(restored.synonyms().isEmpty());
+        assertNotNull(domain);
+        assertEquals("TP53", domain.name());
+        assertTrue(domain.biotypes().isEmpty());
+        assertTrue(domain.synonyms().isEmpty());
     }
 }

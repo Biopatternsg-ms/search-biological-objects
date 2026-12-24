@@ -44,10 +44,18 @@ public class PubtatorObjectQueueConsumer {
         }
         try {
             PubtatorObjectMessage message = payload.mapTo(PubtatorObjectMessage.class);
+            if (isInvalidMessage(message)) {
+                log.warn("Skipping PubTator queue message with null or blank name");
+                return;
+            }
             PubtatorBiologicalObject domainObject = PubtatorMessageMapper.toDomain(message);
             processPubtatorBiologicalObject.execute(domainObject);
         } catch (Exception e) {
             log.error("Failed to consume PubTator biological object message: {}", payload, e);
         }
+    }
+
+    private boolean isInvalidMessage(PubtatorObjectMessage message) {
+        return message == null || message.name() == null || message.name().isBlank();
     }
 }
