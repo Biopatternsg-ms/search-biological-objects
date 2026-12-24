@@ -22,9 +22,8 @@ import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.IndexOptions;
 import com.mongodb.client.model.Indexes;
 import io.quarkus.mongodb.panache.PanacheMongoRepository;
-import io.quarkus.runtime.StartupEvent;
+import io.quarkus.runtime.Startup;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.event.Observes;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
@@ -40,7 +39,8 @@ public class BiologicalObjectRepositoryDB implements PanacheMongoRepository<Biol
             .collationStrength(CollationStrength.SECONDARY)
             .build();
 
-    void onStart(@Observes StartupEvent event) {
+    @Startup
+    void onStart() {
         ensureSynonymIndex();
     }
 
