@@ -16,6 +16,7 @@
 package com.biopatternsg.infrastructure.adapters.in.restcontrollers;
 
 import com.biopatternsg.domain.models.PubtatorBiologicalObject;
+import com.biopatternsg.domain.port.in.EnqueuePubtatorBiologicalObjects;
 import com.biopatternsg.domain.port.in.FindBiologicalObject;
 import com.biopatternsg.domain.port.in.FindBiologicalObjectFatherBrothersAndSons;
 import com.biopatternsg.domain.port.in.FindBiologicalObjectsByPipelineAndLevel;
@@ -29,7 +30,6 @@ import com.biopatternsg.infrastructure.adapters.dtos.FatherBrothersAndSonsReques
 import com.biopatternsg.infrastructure.adapters.dtos.PubtatorBiologicalObjectRequest;
 import com.biopatternsg.infrastructure.adapters.dtos.PubtatorObjectsAcceptedResponse;
 import com.biopatternsg.infrastructure.adapters.dtos.UpdateMeshIdRequest;
-import com.biopatternsg.infrastructure.adapters.in.AsyncPubtatorObjectsDispatcher;
 import com.biopatternsg.infrastructure.adapters.mappers.BiologicalObjectDtoMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.control.ActivateRequestContext;
@@ -56,7 +56,7 @@ public class BiologicalObjectController {
     private final FindBiologicalObjectFatherBrothersAndSons findBiologicalObjectFatherBrothersAndSons;
     private final FindBiologicalObjectsBySynonym findBiologicalObjectsBySynonym;
     private final GetExpertObjectsByPipelineAndLevel getExpertObjectsByPipelineAndLevel;
-    private final AsyncPubtatorObjectsDispatcher asyncPubtatorObjectsDispatcher;
+    private final EnqueuePubtatorBiologicalObjects enqueuePubtatorBiologicalObjects;
 
     @GET
     @Path("/search/{type}/{value}")
@@ -222,11 +222,11 @@ public class BiologicalObjectController {
     )
     public Response upsertPubtatorObjects(@RequestBody List<PubtatorBiologicalObjectRequest> requests) {
         List<PubtatorBiologicalObject> pubtatorObjects = BiologicalObjectDtoMapper.pubtatorRequestListToModels(requests);
-        asyncPubtatorObjectsDispatcher.dispatch(pubtatorObjects);
+        int enqueuedCount = enqueuePubtatorBiologicalObjects.execute(pubtatorObjects);
         return Response.accepted(
                 new PubtatorObjectsAcceptedResponse(
-                        "PubTator biological objects processing started",
-                        pubtatorObjects.size()
+                        "PubTator biological objects queued for processing",
+                        enqueuedCount
                 )
         ).build();
     }

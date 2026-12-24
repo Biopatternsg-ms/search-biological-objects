@@ -17,9 +17,7 @@ package com.biopatternsg.application.services;
 
 import com.biopatternsg.domain.models.PubtatorBiologicalObject;
 
-import java.util.List;
-
 public interface PubtatorBiologicalObjectService {
 
-    void upsertAll(List<PubtatorBiologicalObject> pubtatorObjects);
+    void upsert(PubtatorBiologicalObject pubtatorObject);
 }

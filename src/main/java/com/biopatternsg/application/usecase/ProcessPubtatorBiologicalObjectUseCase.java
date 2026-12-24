@@ -17,23 +17,24 @@ package com.biopatternsg.application.usecase;
 
 import com.biopatternsg.application.services.PubtatorBiologicalObjectService;
 import com.biopatternsg.domain.models.PubtatorBiologicalObject;
-import com.biopatternsg.domain.port.in.UpsertPubtatorBiologicalObjects;
+import com.biopatternsg.domain.port.in.ProcessPubtatorBiologicalObject;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
-import java.util.List;
-
+@Slf4j
 @ApplicationScoped
 @RequiredArgsConstructor
-public class UpsertPubtatorBiologicalObjectsUseCase implements UpsertPubtatorBiologicalObjects {
+public class ProcessPubtatorBiologicalObjectUseCase implements ProcessPubtatorBiologicalObject {
 
     private final PubtatorBiologicalObjectService pubtatorBiologicalObjectService;
 
     @Override
-    public void execute(List<PubtatorBiologicalObject> pubtatorObjects) {
-        if (pubtatorObjects == null || pubtatorObjects.isEmpty()) {
+    public void execute(PubtatorBiologicalObject pubtatorObject) {
+        if (pubtatorObject == null || pubtatorObject.name() == null || pubtatorObject.name().isBlank()) {
+            log.warn("Skipping PubTator biological object processing due to null or blank name");
             return;
         }
-        pubtatorBiologicalObjectService.upsertAll(pubtatorObjects);
+        pubtatorBiologicalObjectService.upsert(pubtatorObject);
     }
 }

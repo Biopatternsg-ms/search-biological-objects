@@ -30,7 +30,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -76,13 +75,29 @@ class PubtatorBiologicalObjectServiceImplTest {
 
         when(biologicalObjectRepository.findBySynonymIgnoreCase("CHOLESTEROL")).thenReturn(List.of(existing));
 
-        service.upsertAll(List.of(incoming));
+        service.upsert(incoming);
 
         verify(biologicalObjectRepository).update(existing);
         verify(biologicalObjectRepository, never()).save(any());
         verifyNoInteractions(biologicalObjectSearchService, ontologiesService);
         assertEquals(List.of("LIGAND"), existing.getBiotypes());
         assertTrue(existing.getSynonyms().contains("Cholest-5-en-3-ol"));
+    }
+
+    @Test
+    @DisplayName("Should update all matched local objects when multiple records share the synonym")
+    void shouldUpdateMultipleLocalMatches() {
+        BiologicalObject first = BiologicalObject.builder().id("bio-1").symbol("A").build();
+        BiologicalObject second = BiologicalObject.builder().id("bio-2").symbol("B").build();
+        PubtatorBiologicalObject incoming = new PubtatorBiologicalObject("SHARED", List.of("PROTEIN"), List.of("SHARED_SYN"));
+
+        when(biologicalObjectRepository.findBySynonymIgnoreCase("SHARED")).thenReturn(List.of(first, second));
+
+        service.upsert(incoming);
+
+        verify(biologicalObjectRepository).update(first);
+        verify(biologicalObjectRepository).update(second);
+        verifyNoInteractions(biologicalObjectSearchService, ontologiesService);
     }
 
     @Test
@@ -111,7 +126,7 @@ class PubtatorBiologicalObjectServiceImplTest {
         when(biologicalObjectSearchService.request(any(BiologicalObjectConfig.class))).thenReturn(resolved);
         when(biologicalObjectRepository.save(resolved)).thenReturn(saved);
 
-        service.upsertAll(List.of(incoming));
+        service.upsert(incoming);
 
         ArgumentCaptor<BiologicalObjectConfig> configCaptor = ArgumentCaptor.forClass(BiologicalObjectConfig.class);
         verify(biologicalObjectSearchService).request(configCaptor.capture());
@@ -142,7 +157,7 @@ class PubtatorBiologicalObjectServiceImplTest {
         when(biologicalObjectRepository.findBySynonymIgnoreCase("CYTOCHROME P450SCC")).thenReturn(List.of());
         when(biologicalObjectSearchService.request(any(BiologicalObjectConfig.class))).thenReturn(existingResolved);
 
-        service.upsertAll(List.of(incoming));
+        service.upsert(incoming);
 
         verify(biologicalObjectRepository).update(existingResolved);
         verify(biologicalObjectRepository, never()).save(any());
@@ -152,27 +167,31 @@ class PubtatorBiologicalObjectServiceImplTest {
     }
 
     @Test
-    @DisplayName("Should handle null/empty batches and skip items with null or blank name")
-    void shouldHandleEmptyBatchAndSkipBlankNames() {
-        service.upsertAll(null);
-        service.upsertAll(List.of());
+    @DisplayName("Should skip null or blank items without querying repository")
+    void shouldSkipNullOrBlankItems() {
+        service.upsert(null);
+        service.upsert(new PubtatorBiologicalObject(null, List.of("LIGAND"), List.of()));
+        service.upsert(new PubtatorBiologicalObject("   ", List.of("LIGAND"), List.of()));
         verifyNoInteractions(biologicalObjectRepository, biologicalObjectSearchService, ontologiesService);
-
-        PubtatorBiologicalObject blankItem = new PubtatorBiologicalObject("   ", List.of("LIGAND"), List.of());
-        PubtatorBiologicalObject validItem = new PubtatorBiologicalObject("TP53", List.of("PROTEIN"), List.of("TP53"));
-        BiologicalObject existing = BiologicalObject.builder().id("bio-tp53").symbol("TP53").build();
-
-        when(biologicalObjectRepository.findBySynonymIgnoreCase("TP53")).thenReturn(List.of(existing));
-
-        service.upsertAll(Arrays.asList(null, blankItem, validItem));
-
-        verify(biologicalObjectRepository, times(1)).findBySynonymIgnoreCase("TP53");
-        verify(biologicalObjectRepository, times(1)).update(existing);
     }
 
     @Test
-    @DisplayName("Should process duplicate names sequentially so second occurrence updates the first saved record")
-    void shouldDeduplicateIntraBatchDuplicatesSequentially() {
+    @DisplayName("Should do nothing when external search returns null")
+    void shouldHandleNullSearchResultGracefully() {
+        PubtatorBiologicalObject incoming = new PubtatorBiologicalObject("UNKNOWN", List.of("LIGAND"), List.of());
+        when(biologicalObjectRepository.findBySynonymIgnoreCase("UNKNOWN")).thenReturn(List.of());
+        when(biologicalObjectSearchService.request(any(BiologicalObjectConfig.class))).thenReturn(null);
+
+        service.upsert(incoming);
+
+        verify(biologicalObjectRepository, never()).save(any());
+        verify(biologicalObjectRepository, never()).update(any());
+        verifyNoInteractions(ontologiesService);
+    }
+
+    @Test
+    @DisplayName("Should process sequential calls for same entity without creating duplicates")
+    void shouldDeduplicateSequentialCalls() {
         PubtatorBiologicalObject first = new PubtatorBiologicalObject("CHOLESTEROL", List.of("LIGAND"), List.of("CHOLESTEROL"));
         PubtatorBiologicalObject second = new PubtatorBiologicalObject("CHOLESTEROL", List.of("METABOLITE"), List.of("CHOLESTERIN"));
 
@@ -190,7 +209,8 @@ class PubtatorBiologicalObjectServiceImplTest {
         when(biologicalObjectSearchService.request(any(BiologicalObjectConfig.class))).thenReturn(resolved);
         when(biologicalObjectRepository.save(resolved)).thenReturn(saved);
 
-        service.upsertAll(List.of(first, second));
+        service.upsert(first);
+        service.upsert(second);
 
         verify(biologicalObjectRepository, times(1)).save(resolved);
         verify(biologicalObjectRepository, times(1)).update(saved);
@@ -199,29 +219,22 @@ class PubtatorBiologicalObjectServiceImplTest {
     }
 
     @Test
-    @DisplayName("Should isolate GO and MeSH ontology failures and per-item errors without aborting remaining items")
-    void shouldIsolateOntologyAndItemFailures() {
-        PubtatorBiologicalObject failingItem = new PubtatorBiologicalObject("FAIL_OBJ", List.of("PROTEIN"), List.of());
+    @DisplayName("Should isolate GO and MeSH ontology failures without failing persisted object")
+    void shouldIsolateOntologyFailures() {
         PubtatorBiologicalObject createdWithOntError = new PubtatorBiologicalObject("NEW_OBJ", List.of("PROTEIN"), List.of("NEW_OBJ"));
-        PubtatorBiologicalObject trailingValid = new PubtatorBiologicalObject("OK_OBJ", List.of("LIGAND"), List.of("OK_OBJ"));
-
         BiologicalObject resolvedNew = BiologicalObject.builder().symbol("NEW_OBJ").geneOntology(new GeneOntology()).build();
         BiologicalObject savedNew = BiologicalObject.builder().id("new-1").symbol("NEW_OBJ").geneOntology(new GeneOntology()).build();
-        BiologicalObject existingOk = BiologicalObject.builder().id("ok-1").symbol("OK_OBJ").build();
 
-        when(biologicalObjectRepository.findBySynonymIgnoreCase("FAIL_OBJ")).thenThrow(new RuntimeException("DB hiccup"));
         when(biologicalObjectRepository.findBySynonymIgnoreCase("NEW_OBJ")).thenReturn(List.of());
         when(biologicalObjectSearchService.request(any(BiologicalObjectConfig.class))).thenReturn(resolvedNew);
         when(biologicalObjectRepository.save(resolvedNew)).thenReturn(savedNew);
         doThrow(new RuntimeException("GO down")).when(ontologiesService).buildGeneOntologyTree(any());
         doThrow(new RuntimeException("MeSH down")).when(ontologiesService).buildMeshOntologyTree(any());
-        when(biologicalObjectRepository.findBySynonymIgnoreCase("OK_OBJ")).thenReturn(List.of(existingOk));
 
-        service.upsertAll(List.of(failingItem, createdWithOntError, trailingValid));
+        service.upsert(createdWithOntError);
 
         verify(biologicalObjectRepository).save(resolvedNew);
         verify(ontologiesService).buildGeneOntologyTree(savedNew.getGeneOntology());
         verify(ontologiesService).buildMeshOntologyTree(savedNew);
-        verify(biologicalObjectRepository).update(existingOk);
     }
 }

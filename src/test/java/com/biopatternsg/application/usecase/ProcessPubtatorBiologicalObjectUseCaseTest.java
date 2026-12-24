@@ -30,32 +30,31 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
-class UpsertPubtatorBiologicalObjectsUseCaseTest {
+class ProcessPubtatorBiologicalObjectUseCaseTest {
 
     @Mock
     private PubtatorBiologicalObjectService pubtatorBiologicalObjectService;
 
     @InjectMocks
-    private UpsertPubtatorBiologicalObjectsUseCase useCase;
+    private ProcessPubtatorBiologicalObjectUseCase useCase;
 
     @Test
-    @DisplayName("execute should return early without calling service when input is null or empty")
-    void executeShouldReturnEarlyOnNullOrEmpty() {
-        useCase.execute(null);
-        useCase.execute(List.of());
+    @DisplayName("Should delegate valid PubTator object to PubtatorBiologicalObjectService")
+    void shouldDelegateValidObjectToService() {
+        PubtatorBiologicalObject item = new PubtatorBiologicalObject("CYP11A1", List.of("PROTEIN"), List.of("CYP11A1"));
 
-        verifyNoInteractions(pubtatorBiologicalObjectService);
+        useCase.execute(item);
+
+        verify(pubtatorBiologicalObjectService).upsert(item);
     }
 
     @Test
-    @DisplayName("execute should delegate non-empty list to PubtatorBiologicalObjectService")
-    void executeShouldDelegateToService() {
-        List<PubtatorBiologicalObject> items = List.of(
-                new PubtatorBiologicalObject("CYP11A1", List.of("PROTEIN"), List.of("CYP11A1"))
-        );
+    @DisplayName("Should skip null or blank name without invoking service")
+    void shouldSkipNullOrBlankObject() {
+        useCase.execute(null);
+        useCase.execute(new PubtatorBiologicalObject(null, List.of("LIGAND"), List.of()));
+        useCase.execute(new PubtatorBiologicalObject("   ", List.of("LIGAND"), List.of()));
 
-        useCase.execute(items);
-
-        verify(pubtatorBiologicalObjectService).upsertAll(items);
+        verifyNoInteractions(pubtatorBiologicalObjectService);
     }
 }

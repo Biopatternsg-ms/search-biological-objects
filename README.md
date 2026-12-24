@@ -22,6 +22,7 @@ Built with **Quarkus (Java 21)** and **MongoDB**, it follows **Hexagonal Archite
 - **Language & Runtime:** Java 21
 - **Framework:** Quarkus `3.31.4` (`quarkus-rest-jackson`, `quarkus-arc`, `quarkus-rest-client-jackson`)
 - **Database:** MongoDB (`quarkus-mongodb-panache`)
+- **Messaging:** RabbitMQ (`quarkus-messaging-rabbitmq`, SmallRye Reactive Messaging)
 - **Resilience & Async:** SmallRye Fault Tolerance (retries), SmallRye Context Propagation
 - **API Docs & Observability:** SmallRye OpenAPI, Swagger UI, Micrometer Prometheus
 - **Quality & Architecture Gates:** ArchUnit (`archunit-junit5`), JUnit 5, Mockito, REST Assured, PMD, License Maven Plugin
@@ -50,8 +51,9 @@ To build and run `search-biological-objects` locally, you need:
    > **Note:** Ensure `JAVA_HOME` points to JDK 21 (matching `<maven.compiler.release>21</maven.compiler.release>` and Lombok compatibility).
 2. **Maven 3.9+** (or use the bundled Maven Wrapper `./mvnw`).
 3. **MongoDB** (local or containerized instance accessible via connection string, authenticating against the `admin` auth source).
-4. **Docker** *(optional)*, for building and running the service container.
-5. **Network / Ecosystem Dependencies:**
+4. **RabbitMQ** (local or containerized broker for durable sequential PubTator biological object queue processing; not required for running `./mvnw test`).
+5. **Docker** *(optional)*, for building and running the service container.
+6. **Network / Ecosystem Dependencies:**
    - **Internal BioPatternsG Services:** `config-and-control`, `ontologies`, and `pubmed-integration` (required for full pipeline orchestration and ontology tree generation).
    - **External Biological APIs:** Outbound HTTPS access to UniProt, HGNC, UCSC Genome / BLAT, TFBIND, JASPAR, and PDBe.
 
@@ -68,6 +70,10 @@ Configuration is defined in [`src/main/resources/application.properties`](src/ma
 | `DB_USER` | **Yes** | — | MongoDB username (authenticated against `admin`). |
 | `DB_PASSWORD` | **Yes** | — | MongoDB password. |
 | `DB_NAME` | **Yes** | — | Target MongoDB database name. |
+| `RABBIT_HOST` | No | `localhost` | RabbitMQ broker hostname. |
+| `RABBIT_PORT` | No | `5672` | RabbitMQ broker port. |
+| `RABBIT_USER` | **Yes** | — | RabbitMQ username. |
+| `RABBIT_PASSWORD` | **Yes** | — | RabbitMQ password. |
 | `CONFIG-AND-CONTROL` | No | `http://config-and-control:8080` | Base URL for the `config-and-control` microservice. |
 | `ONTOLOGIES` | No | `http://ontologies:8080` | Base URL for the `ontologies` microservice. |
 | `PUBMED-INTEGRATION` | No | `http://pubmed-integration:8080` | Base URL for the `pubmed-integration` microservice. |

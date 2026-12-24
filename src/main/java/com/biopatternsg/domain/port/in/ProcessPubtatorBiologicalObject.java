@@ -17,9 +17,7 @@ package com.biopatternsg.domain.port.in;
 
 import com.biopatternsg.domain.models.PubtatorBiologicalObject;
 
-import java.util.List;
+public interface ProcessPubtatorBiologicalObject {
 
-public interface UpsertPubtatorBiologicalObjects {
-
-    void execute(List<PubtatorBiologicalObject> pubtatorObjects);
+    void execute(PubtatorBiologicalObject pubtatorObject);
 }

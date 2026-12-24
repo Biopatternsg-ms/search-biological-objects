@@ -38,53 +38,22 @@ public class PubtatorBiologicalObjectServiceImpl implements PubtatorBiologicalOb
     private final OntologiesService ontologiesService;
 
     @Override
-    public void upsertAll(List<PubtatorBiologicalObject> pubtatorObjects) {
-        if (pubtatorObjects == null || pubtatorObjects.isEmpty()) {
+    public void upsert(PubtatorBiologicalObject pubtatorObject) {
+        if (isInvalidItem(pubtatorObject)) {
+            log.warn("Skipping PubTator biological object with null or blank name");
             return;
         }
-        BatchMetrics metrics = new BatchMetrics(pubtatorObjects.size());
-        log.info("Starting PubTator biological objects upsert batch: received={}", metrics.received);
-
-        for (PubtatorBiologicalObject item : pubtatorObjects) {
-            if (isInvalidItem(item)) {
-                log.warn("Skipping PubTator biological object with null or blank name");
-                metrics.skipped++;
-                continue;
-            }
-            processItemSafely(item, metrics);
+        List<BiologicalObject> matches = biologicalObjectRepository.findBySynonymIgnoreCase(pubtatorObject.name());
+        if (matches != null && !matches.isEmpty()) {
+            updateLocalMatches(matches, pubtatorObject);
+            log.info("Updated {} local biological object(s) matched by synonym '{}'", matches.size(), pubtatorObject.name());
+            return;
         }
-
-        log.info(
-                "Completed PubTator biological objects upsert batch: received={}, created={}, updated={}, skipped={}, failed={}",
-                metrics.received,
-                metrics.created,
-                metrics.updated,
-                metrics.skipped,
-                metrics.failed
-        );
+        resolveAndPersist(pubtatorObject);
     }
 
     private boolean isInvalidItem(PubtatorBiologicalObject item) {
         return item == null || item.name() == null || item.name().isBlank();
-    }
-
-    private void processItemSafely(PubtatorBiologicalObject item, BatchMetrics metrics) {
-        try {
-            processItem(item, metrics);
-        } catch (Exception e) {
-            log.error("Failed to process PubTator biological object '{}'", item.name(), e);
-            metrics.failed++;
-        }
-    }
-
-    private void processItem(PubtatorBiologicalObject item, BatchMetrics metrics) {
-        List<BiologicalObject> matches = biologicalObjectRepository.findBySynonymIgnoreCase(item.name());
-        if (matches != null && !matches.isEmpty()) {
-            updateLocalMatches(matches, item);
-            metrics.updated++;
-            return;
-        }
-        resolveAndPersist(item, metrics);
     }
 
     private void updateLocalMatches(List<BiologicalObject> matches, PubtatorBiologicalObject item) {
@@ -94,24 +63,23 @@ public class PubtatorBiologicalObjectServiceImpl implements PubtatorBiologicalOb
         }
     }
 
-    private void resolveAndPersist(PubtatorBiologicalObject item, BatchMetrics metrics) {
+    private void resolveAndPersist(PubtatorBiologicalObject item) {
         BiologicalObjectConfig config = BiologicalObjectConfig.builder()
                 .symbol(item.name())
                 .build();
         BiologicalObject resolved = biologicalObjectSearchService.request(config);
         if (resolved == null) {
             log.warn("Biological object search returned null for PubTator entity '{}'", item.name());
-            metrics.skipped++;
             return;
         }
         mergePubtatorMetadata(resolved, item);
         if (resolved.getId() != null) {
             biologicalObjectRepository.update(resolved);
-            metrics.updated++;
+            log.info("Updated existing biological object '{}' resolved from PubTator entity '{}'", resolved.getId(), item.name());
             return;
         }
         BiologicalObject saved = biologicalObjectRepository.save(resolved);
-        metrics.created++;
+        log.info("Created new biological object '{}' from PubTator entity '{}'", saved != null ? saved.getId() : null, item.name());
         triggerOntologies(saved);
     }
 
@@ -142,18 +110,6 @@ public class PubtatorBiologicalObjectServiceImpl implements PubtatorBiologicalOb
             ontologiesService.buildMeshOntologyTree(saved);
         } catch (Exception e) {
             log.error("Failed to build MeSH ontology tree for biological object '{}'", saved.getId(), e);
-        }
-    }
-
-    private static final class BatchMetrics {
-        private final int received;
-        private int created;
-        private int updated;
-        private int skipped;
-        private int failed;
-
-        private BatchMetrics(int received) {
-            this.received = received;
         }
     }
 }
