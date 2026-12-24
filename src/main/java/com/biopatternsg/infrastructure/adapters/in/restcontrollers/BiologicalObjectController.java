@@ -15,6 +15,7 @@
  */
 package com.biopatternsg.infrastructure.adapters.in.restcontrollers;
 
+import com.biopatternsg.domain.models.PubtatorBiologicalObject;
 import com.biopatternsg.domain.port.in.FindBiologicalObject;
 import com.biopatternsg.domain.port.in.FindBiologicalObjectFatherBrothersAndSons;
 import com.biopatternsg.domain.port.in.FindBiologicalObjectsByPipelineAndLevel;
@@ -25,9 +26,13 @@ import com.biopatternsg.infrastructure.adapters.dtos.BiologicalObjectDTO;
 import com.biopatternsg.infrastructure.adapters.dtos.BiologicalObjectDetailDTO;
 import com.biopatternsg.infrastructure.adapters.dtos.BiologicalObjectRequest;
 import com.biopatternsg.infrastructure.adapters.dtos.FatherBrothersAndSonsRequest;
+import com.biopatternsg.infrastructure.adapters.dtos.PubtatorBiologicalObjectRequest;
+import com.biopatternsg.infrastructure.adapters.dtos.PubtatorObjectsAcceptedResponse;
 import com.biopatternsg.infrastructure.adapters.dtos.UpdateMeshIdRequest;
+import com.biopatternsg.infrastructure.adapters.in.AsyncPubtatorObjectsDispatcher;
 import com.biopatternsg.infrastructure.adapters.mappers.BiologicalObjectDtoMapper;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.context.control.ActivateRequestContext;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +56,7 @@ public class BiologicalObjectController {
     private final FindBiologicalObjectFatherBrothersAndSons findBiologicalObjectFatherBrothersAndSons;
     private final FindBiologicalObjectsBySynonym findBiologicalObjectsBySynonym;
     private final GetExpertObjectsByPipelineAndLevel getExpertObjectsByPipelineAndLevel;
+    private final AsyncPubtatorObjectsDispatcher asyncPubtatorObjectsDispatcher;
 
     @GET
     @Path("/search/{type}/{value}")
@@ -194,6 +200,35 @@ public class BiologicalObjectController {
     public List<BiologicalObjectDTO> findBySynonym(@PathParam("synonym") String synonym){
         return findBiologicalObjectsBySynonym.execute(synonym)
                 .stream().map(BiologicalObjectDTO::fromDomain).toList();
+    }
+
+    @POST
+    @Path("/pubtator")
+    @ActivateRequestContext
+    @Operation(
+            summary = "Upsert biological objects from PubTator",
+            description = "Accepts a list of PubTator biological objects and processes them asynchronously to deduplicate, enrich, persist, and build ontologies."
+    )
+    @APIResponse(
+            responseCode = "202",
+            description = "PubTator biological objects batch accepted for asynchronous processing",
+            content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(
+                            implementation = PubtatorObjectsAcceptedResponse.class,
+                            description = "Asynchronous processing acceptance confirmation with total object count"
+                    )
+            )
+    )
+    public Response upsertPubtatorObjects(@RequestBody List<PubtatorBiologicalObjectRequest> requests) {
+        List<PubtatorBiologicalObject> pubtatorObjects = BiologicalObjectDtoMapper.pubtatorRequestListToModels(requests);
+        asyncPubtatorObjectsDispatcher.dispatch(pubtatorObjects);
+        return Response.accepted(
+                new PubtatorObjectsAcceptedResponse(
+                        "PubTator biological objects processing started",
+                        pubtatorObjects.size()
+                )
+        ).build();
     }
 
 }

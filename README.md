@@ -162,6 +162,7 @@ Full request/response schemas are available via Swagger UI at `/q/swagger-ui`.
 | `POST` | `/biological-object/name-and-synonyms` | `BiologicalObjectController` | List biological objects with names and synonyms by pipeline and level. |
 | `POST` | `/biological-object/get-expert-objects` | `BiologicalObjectController` | List expert biological objects (without transcription factor) by pipeline and level. |
 | `POST` | `/biological-object/father-brothers-and-sons` | `BiologicalObjectController` | Retrieve a biological object with its parent, siblings, and children. |
+| `POST` | `/biological-object/pubtator` | `BiologicalObjectController` | Upsert PubTator-discovered biological objects asynchronously (`202 Accepted`). |
 | `GET` | `/biological-object/complex/{uniprotId}` | `ComplexController` | Retrieve PDBe protein complexes by UniProt ID. |
 | `POST` | `/biological-object/launch-pipeline` | `PipelineController` | Trigger asynchronous biological pipeline processing (`202 Accepted`). |
 | `POST` | `/transcription-factor/by-promoter-region` | `TranscriptionFactorController` | Find transcription factors via TFBIND. |

@@ -16,10 +16,13 @@
 package com.biopatternsg.infrastructure.adapters.mappers;
 
 import com.biopatternsg.domain.models.BiologicalObject;
+import com.biopatternsg.domain.models.PubtatorBiologicalObject;
 import com.biopatternsg.infrastructure.adapters.dtos.BiologicalObjectDTO;
 import com.biopatternsg.infrastructure.adapters.dtos.BiologicalObjectDetailDTO;
+import com.biopatternsg.infrastructure.adapters.dtos.PubtatorBiologicalObjectRequest;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Stateless pure mapper converting BiologicalObject domain models to REST delivery DTOs.
@@ -48,6 +51,7 @@ public final class BiologicalObjectDtoMapper {
                 model.getTissues(),
                 model.getPrevSymbol(),
                 model.getIdentifiers(),
+                model.getBiotypes(),
                 TranscriptionFactorMapper.toDto(model.getTranscriptionFactor())
         );
     }
@@ -65,6 +69,27 @@ public final class BiologicalObjectDtoMapper {
         }
         return models.stream()
                 .map(BiologicalObjectDtoMapper::toSummaryDto)
+                .toList();
+    }
+
+    public static PubtatorBiologicalObject pubtatorRequestToModel(PubtatorBiologicalObjectRequest request) {
+        if (request == null) {
+            return null;
+        }
+        return new PubtatorBiologicalObject(
+                request.name(),
+                request.biotypes(),
+                request.synonyms()
+        );
+    }
+
+    public static List<PubtatorBiologicalObject> pubtatorRequestListToModels(List<PubtatorBiologicalObjectRequest> requests) {
+        if (requests == null || requests.isEmpty()) {
+            return List.of();
+        }
+        return requests.stream()
+                .filter(Objects::nonNull)
+                .map(BiologicalObjectDtoMapper::pubtatorRequestToModel)
                 .toList();
     }
 }

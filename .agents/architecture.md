@@ -99,6 +99,7 @@ com.biopatternsg/
     │   ├── mappers/             <-- Mappers estáticos puros entre DTOs REST y Dominio
     │   ├── in/
     │   │   ├── AsyncPipelineDispatcher.java <-- Propagación de contexto y ejecución asíncrona de pipelines
+    │   │   ├── AsyncPubtatorObjectsDispatcher.java <-- Propagación de contexto y ejecución asíncrona de lotes PubTator
     │   │   └── restcontrollers/ <-- Controladores REST (*Controller.java)
     │   └── out/
     │       ├── repositories/           <-- Adaptadores de persistencia y config/user (*Adapter.java)
@@ -148,6 +149,7 @@ Ubicación: `com.biopatternsg.application.usecase.*` (Catálogo e índice genera
 | `GetBlatSearchOptionsUseCase` | `FindBlatOption` | Obtiene opciones de búsqueda genómica BLAT para una región promotora. | [`GetBlatSearchOptionsUseCase.md`](use_cases/GetBlatSearchOptionsUseCase.md) |
 | `GetTranscriptionFactorsUseCase` | `FindTranscriptionFactor` | Obtiene factores de transcripción desde fuentes configuradas (JASPAR / TFBIND / Config). | [`GetTranscriptionFactorsUseCase.md`](use_cases/GetTranscriptionFactorsUseCase.md) |
 | `LaunchPipelineUseCase` | `LaunchPipeline` | Ejecuta el procesamiento del pipeline biológico sobre objetos configurados, minados y de descubrimiento. | [`LaunchPipelineUseCase.md`](use_cases/LaunchPipelineUseCase.md) |
+| `UpsertPubtatorBiologicalObjectsUseCase` | `UpsertPubtatorBiologicalObjects` | Procesa de forma asíncrona lotes de objetos biológicos descubiertos por PubTator (deduplicación local case-insensitive por sinónimos, resolución externa, persistencia de `biotypes` y construcción de ontologías GO/MeSH). | [`UpsertPubtatorBiologicalObjectsUseCase.md`](use_cases/UpsertPubtatorBiologicalObjectsUseCase.md) |
 
 ---
 
@@ -156,7 +158,7 @@ Ubicación: `com.biopatternsg.application.usecase.*` (Catálogo e índice genera
 - **Motor:** MongoDB.
 - **Acceso a Datos:** Quarkus MongoDB con Panache (`PanacheMongoRepository` / `PanacheMongoEntity`).
 - **Colecciones Principales (`infrastructure/mongo_db/collections/`):**
-    - `BiologicalObjectCollection`: Almacena objetos biológicos (`symbol`, `name`, `hgncId`, `uniprotId`, `synonyms`, `geneOntology`, `tissues`, `geneFamilies`, `identifiers`, `transcriptionFactor`, `userId`).
+    - `BiologicalObjectCollection`: Almacena objetos biológicos (`symbol`, `name`, `hgncId`, `uniprotId`, `synonyms`, `geneOntology`, `tissues`, `geneFamilies`, `identifiers`, `biotypes`, `transcriptionFactor`, `userId`).
     - `MinedObjectCollection`: Almacena objetos minados extraídos en pipelines.
 
 ---

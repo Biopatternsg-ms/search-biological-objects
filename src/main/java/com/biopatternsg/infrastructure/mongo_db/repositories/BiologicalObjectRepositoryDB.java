@@ -19,6 +19,9 @@ import com.biopatternsg.infrastructure.mongo_db.collections.BiologicalObjectColl
 import io.quarkus.mongodb.panache.PanacheMongoRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 
+import java.util.List;
+import java.util.regex.Pattern;
+
 @ApplicationScoped
 public class BiologicalObjectRepositoryDB implements PanacheMongoRepository<BiologicalObjectCollection> {
 
@@ -32,6 +35,11 @@ public class BiologicalObjectRepositoryDB implements PanacheMongoRepository<Biol
 
     public BiologicalObjectCollection findBySymbol(String symbol){
         return find("{'symbol': ?1}", symbol).firstResult();
+    }
+
+    public List<BiologicalObjectCollection> findBySynonymIgnoreCase(String synonym) {
+        String exactRegex = "^" + Pattern.quote(synonym.trim()) + "$";
+        return find("{'synonyms': {$regex: ?1, $options: 'i'}}", exactRegex).list();
     }
 
 }

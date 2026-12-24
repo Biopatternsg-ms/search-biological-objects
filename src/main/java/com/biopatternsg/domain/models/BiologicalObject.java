@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 @AllArgsConstructor
@@ -48,6 +49,7 @@ public class BiologicalObject {
     private List<String> tissues;
     private List<String> prevSymbol;
     private List<String> identifiers;
+    private List<String> biotypes;
     private TranscriptionFactor transcriptionFactor;
 
     public Set<String> getSynonyms() {
@@ -95,6 +97,29 @@ public class BiologicalObject {
                 this.identifiers.add(identifier);
             }
         }
+    }
+
+    public void addBiotypes(Collection<String> newBiotypes) {
+        if (newBiotypes == null || newBiotypes.isEmpty()) {
+            return;
+        }
+        if (this.biotypes == null) {
+            this.biotypes = new ArrayList<>();
+        } else if (!(this.biotypes instanceof ArrayList)) {
+            this.biotypes = new ArrayList<>(this.biotypes);
+        }
+        for (String biotype : newBiotypes) {
+            if (biotype != null && !biotype.isBlank()) {
+                String normalized = biotype.trim().toUpperCase(Locale.ROOT);
+                if (!containsBiotypeIgnoreCase(normalized)) {
+                    this.biotypes.add(normalized);
+                }
+            }
+        }
+    }
+
+    private boolean containsBiotypeIgnoreCase(String normalizedBiotype) {
+        return this.biotypes.stream().anyMatch(existing -> existing.equalsIgnoreCase(normalizedBiotype));
     }
 
     private boolean containsIgnoreCase(String newSynonym) {

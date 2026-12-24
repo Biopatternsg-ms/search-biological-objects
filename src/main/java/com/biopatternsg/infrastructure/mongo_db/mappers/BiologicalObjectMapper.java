@@ -43,6 +43,7 @@ public final class BiologicalObjectMapper {
                 .transcriptionFactor(biologicalObjectCollection.getTranscriptionFactor())
                 .prevSymbol(biologicalObjectCollection.getPrevSymbol())
                 .identifiers(biologicalObjectCollection.getIdentifiers())
+                .biotypes(biologicalObjectCollection.getBiotypes())
                 .build();
     }
 
@@ -64,6 +65,7 @@ public final class BiologicalObjectMapper {
                 .transcriptionFactor(biologicalObject.getTranscriptionFactor())
                 .prevSymbol(biologicalObject.getPrevSymbol())
                 .identifiers(biologicalObject.getIdentifiers())
+                .biotypes(biologicalObject.getBiotypes())
                 .build();
     }
 

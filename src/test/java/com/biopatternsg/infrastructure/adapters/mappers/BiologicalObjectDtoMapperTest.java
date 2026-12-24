@@ -16,26 +16,32 @@
 package com.biopatternsg.infrastructure.adapters.mappers;
 
 import com.biopatternsg.domain.models.BiologicalObject;
+import com.biopatternsg.domain.models.PubtatorBiologicalObject;
 import com.biopatternsg.infrastructure.adapters.dtos.BiologicalObjectDetailDTO;
+import com.biopatternsg.infrastructure.adapters.dtos.PubtatorBiologicalObjectRequest;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BiologicalObjectDtoMapperTest {
 
     @Test
     void toDetailDto_shouldIncludeIdentifiers() {
         List<String> identifiers = List.of("NCBIGene:1581", "HGNC:2651", "UniProtKB:P22680");
+        List<String> biotypes = List.of("PROTEIN");
         BiologicalObject domain = BiologicalObject.builder()
                 .id("obj-1")
                 .symbol("CYP7A1")
                 .hgncId("HGNC:2651")
                 .uniprotId("P22680")
                 .identifiers(identifiers)
+                .biotypes(biotypes)
                 .build();
 
         BiologicalObjectDetailDTO dto = BiologicalObjectDtoMapper.toDetailDto(domain);
@@ -43,10 +49,33 @@ class BiologicalObjectDtoMapperTest {
         assertNotNull(dto);
         assertEquals("CYP7A1", dto.symbol());
         assertEquals(identifiers, dto.identifiers());
+        assertEquals(biotypes, dto.biotypes());
     }
 
     @Test
     void toDetailDto_shouldReturnNullWhenInputIsNull() {
         assertNull(BiologicalObjectDtoMapper.toDetailDto(null));
+    }
+
+    @Test
+    void pubtatorRequestListToModels_shouldMapRequestsAndHandleNulls() {
+        assertNull(BiologicalObjectDtoMapper.pubtatorRequestToModel(null));
+        assertTrue(BiologicalObjectDtoMapper.pubtatorRequestListToModels(null).isEmpty());
+        assertTrue(BiologicalObjectDtoMapper.pubtatorRequestListToModels(List.of()).isEmpty());
+
+        PubtatorBiologicalObjectRequest req = new PubtatorBiologicalObjectRequest(
+                "CYP11A1",
+                List.of("PROTEIN"),
+                List.of("CYP11A1", "CYTOCHROME P450SCC")
+        );
+
+        List<PubtatorBiologicalObject> models = BiologicalObjectDtoMapper.pubtatorRequestListToModels(
+                Arrays.asList(req, null)
+        );
+
+        assertEquals(1, models.size());
+        assertEquals("CYP11A1", models.get(0).name());
+        assertEquals(List.of("PROTEIN"), models.get(0).biotypes());
+        assertEquals(List.of("CYP11A1", "CYTOCHROME P450SCC"), models.get(0).synonyms());
     }
 }

@@ -18,6 +18,7 @@ package com.biopatternsg.infrastructure.adapters.in.restcontrollers;
 import com.biopatternsg.domain.exceptions.ApiException;
 import com.biopatternsg.domain.exceptions.GeneralError;
 import com.biopatternsg.domain.models.BiologicalObject;
+import com.biopatternsg.domain.models.PubtatorBiologicalObject;
 import com.biopatternsg.domain.port.in.FindBiologicalObject;
 import com.biopatternsg.domain.port.in.FindBiologicalObjectFatherBrothersAndSons;
 import com.biopatternsg.domain.port.in.FindBiologicalObjectsByPipelineAndLevel;
@@ -25,14 +26,20 @@ import com.biopatternsg.domain.port.in.FindBiologicalObjectsBySynonym;
 import com.biopatternsg.domain.port.in.GetExpertObjectsByPipelineAndLevel;
 import com.biopatternsg.domain.port.in.UpdateBiologicalObjectMeshId;
 import com.biopatternsg.infrastructure.adapters.dtos.BiologicalObjectDetailDTO;
+import com.biopatternsg.infrastructure.adapters.dtos.PubtatorBiologicalObjectRequest;
+import com.biopatternsg.infrastructure.adapters.dtos.PubtatorObjectsAcceptedResponse;
 import com.biopatternsg.infrastructure.adapters.dtos.UpdateMeshIdRequest;
+import com.biopatternsg.infrastructure.adapters.in.AsyncPubtatorObjectsDispatcher;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -61,6 +68,9 @@ class BiologicalObjectControllerTest {
 
     @Mock
     private GetExpertObjectsByPipelineAndLevel getExpertObjectsByPipelineAndLevel;
+
+    @Mock
+    private AsyncPubtatorObjectsDispatcher asyncPubtatorObjectsDispatcher;
 
     @InjectMocks
     private BiologicalObjectController controller;
@@ -98,5 +108,41 @@ class BiologicalObjectControllerTest {
         assertNotNull(dto);
         assertEquals("bio-1", dto.id());
         assertEquals("TP53", dto.symbol());
+    }
+
+    @Test
+    @DisplayName("Should dispatch mapped PubTator objects asynchronously and return 202 Accepted")
+    @SuppressWarnings("unchecked")
+    void shouldReturnAcceptedWhenUpsertPubtatorObjectsCalled() {
+        List<PubtatorBiologicalObjectRequest> requests = List.of(
+                new PubtatorBiologicalObjectRequest("CHOLESTEROL", List.of("LIGAND"), List.of("CHOLESTEROL")),
+                new PubtatorBiologicalObjectRequest("CYP11A1", List.of("PROTEIN"), List.of("CYP11A1", "CYTOCHROME P450SCC"))
+        );
+
+        try (Response response = controller.upsertPubtatorObjects(requests)) {
+            assertEquals(Response.Status.ACCEPTED.getStatusCode(), response.getStatus());
+            PubtatorObjectsAcceptedResponse body = (PubtatorObjectsAcceptedResponse) response.getEntity();
+            assertNotNull(body);
+            assertEquals("PubTator biological objects processing started", body.message());
+            assertEquals(2, body.totalObjects());
+
+            ArgumentCaptor<List<PubtatorBiologicalObject>> captor = ArgumentCaptor.forClass(List.class);
+            verify(asyncPubtatorObjectsDispatcher).dispatch(captor.capture());
+            assertEquals(2, captor.getValue().size());
+            assertEquals("CHOLESTEROL", captor.getValue().get(0).name());
+            assertEquals("CYP11A1", captor.getValue().get(1).name());
+        }
+    }
+
+    @Test
+    @DisplayName("Should return 202 Accepted with totalObjects 0 on empty PubTator batch")
+    void shouldReturnAcceptedWithZeroCountOnEmptyBatch() {
+        try (Response response = controller.upsertPubtatorObjects(List.of())) {
+            assertEquals(Response.Status.ACCEPTED.getStatusCode(), response.getStatus());
+            PubtatorObjectsAcceptedResponse body = (PubtatorObjectsAcceptedResponse) response.getEntity();
+            assertNotNull(body);
+            assertEquals(0, body.totalObjects());
+            verify(asyncPubtatorObjectsDispatcher).dispatch(List.of());
+        }
     }
 }
