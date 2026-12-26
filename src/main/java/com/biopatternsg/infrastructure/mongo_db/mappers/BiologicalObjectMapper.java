@@ -33,6 +33,7 @@ public final class BiologicalObjectMapper {
                 .id(biologicalObjectCollection.id != null ? biologicalObjectCollection.id.toString() : null)
                 .hgncId(biologicalObjectCollection.getHgncId())
                 .uniprotId(biologicalObjectCollection.getUniprotId())
+                .meshId(biologicalObjectCollection.getMeshId())
                 .symbol(biologicalObjectCollection.getSymbol())
                 .name(biologicalObjectCollection.getName())
                 .locusType(biologicalObjectCollection.getLocusType())
@@ -43,6 +44,7 @@ public final class BiologicalObjectMapper {
                 .transcriptionFactor(biologicalObjectCollection.getTranscriptionFactor())
                 .prevSymbol(biologicalObjectCollection.getPrevSymbol())
                 .identifiers(biologicalObjectCollection.getIdentifiers())
+                .biotypes(biologicalObjectCollection.getBiotypes())
                 .build();
     }
 
@@ -64,6 +66,7 @@ public final class BiologicalObjectMapper {
                 .transcriptionFactor(biologicalObject.getTranscriptionFactor())
                 .prevSymbol(biologicalObject.getPrevSymbol())
                 .identifiers(biologicalObject.getIdentifiers())
+                .biotypes(biologicalObject.getBiotypes())
                 .build();
     }
 

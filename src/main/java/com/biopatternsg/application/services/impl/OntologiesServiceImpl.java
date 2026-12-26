@@ -39,8 +39,18 @@ public class OntologiesServiceImpl implements OntologiesService {
 
     @Override
     public void buildMeshOntologyTree(BiologicalObject biologicalObject) {
-        if (biologicalObject != null) {
-            ontologiesRepository.buildMeshOntologyTree(biologicalObject);
+        if (biologicalObject == null) {
+            return;
         }
+        if (hasMeshId(biologicalObject)) {
+            log.debug("Skipping MeSH ontology tree build for biological object '{}': meshId '{}' already present",
+                    biologicalObject.getId(), biologicalObject.getMeshId());
+            return;
+        }
+        ontologiesRepository.buildMeshOntologyTree(biologicalObject);
+    }
+
+    private boolean hasMeshId(BiologicalObject biologicalObject) {
+        return biologicalObject.getMeshId() != null && !biologicalObject.getMeshId().isBlank();
     }
 }

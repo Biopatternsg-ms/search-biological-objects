@@ -27,9 +27,10 @@
 +---------------------------------------------------------------------------------------+
 |                                    INFRASTRUCTURE                                     |
 |                                                                                       |
-|   [Inbound Adapters (REST Controllers)]                                               |
+|   [Inbound Adapters (REST Controllers & Messaging Consumers)]                           |
 |   BiologicalObjectController, BlatController, ComplexController,                      |
-|   PipelineController, TranscriptionFactorController                                   |
+|   PipelineController, TranscriptionFactorController,                                  |
+|   PubtatorObjectQueueConsumer (RabbitMQ, sequential 1-at-a-time)                      |
 |                                         |                                             |
 |                                         v (invoca a través de Ports IN)               |
 |   +-------------------------------------+-----------------------------------------+   |
@@ -95,10 +96,11 @@ com.biopatternsg/
 │
 └── infrastructure/              <-- Capa de Infraestructura (Quarkus, MongoDB, HTTP)
     ├── adapters/
-    │   ├── dtos/                <-- DTOs de entrada/salida REST (records)
-    │   ├── mappers/             <-- Mappers estáticos puros entre DTOs REST y Dominio
+    │   ├── dtos/                <-- DTOs de entrada/salida REST y mensajes de cola (records)
+    │   ├── mappers/             <-- Mappers estáticos puros entre DTOs REST/Mensajes y Dominio
     │   ├── in/
     │   │   ├── AsyncPipelineDispatcher.java <-- Propagación de contexto y ejecución asíncrona de pipelines
+    │   │   ├── messaging/       <-- Consumidores RabbitMQ (PubtatorObjectQueueConsumer)
     │   │   └── restcontrollers/ <-- Controladores REST (*Controller.java)
     │   └── out/
     │       ├── repositories/           <-- Adaptadores de persistencia y config/user (*Adapter.java)
@@ -148,6 +150,7 @@ Ubicación: `com.biopatternsg.application.usecase.*` (Catálogo e índice genera
 | `GetBlatSearchOptionsUseCase` | `FindBlatOption` | Obtiene opciones de búsqueda genómica BLAT para una región promotora. | [`GetBlatSearchOptionsUseCase.md`](use_cases/GetBlatSearchOptionsUseCase.md) |
 | `GetTranscriptionFactorsUseCase` | `FindTranscriptionFactor` | Obtiene factores de transcripción desde fuentes configuradas (JASPAR / TFBIND / Config). | [`GetTranscriptionFactorsUseCase.md`](use_cases/GetTranscriptionFactorsUseCase.md) |
 | `LaunchPipelineUseCase` | `LaunchPipeline` | Ejecuta el procesamiento del pipeline biológico sobre objetos configurados, minados y de descubrimiento. | [`LaunchPipelineUseCase.md`](use_cases/LaunchPipelineUseCase.md) |
+| `ProcessPubtatorBiologicalObjectUseCase` | `ProcessPubtatorBiologicalObject` | Procesa secuencialmente (1 a 1) cada objeto biológico desencolado de RabbitMQ (deduplicación local case-insensitive por sinónimos, resolución externa, persistencia de `biotypes` y construcción de ontologías GO/MeSH). | [`ProcessPubtatorBiologicalObjectUseCase.md`](use_cases/ProcessPubtatorBiologicalObjectUseCase.md) |
 
 ---
 
@@ -156,7 +159,7 @@ Ubicación: `com.biopatternsg.application.usecase.*` (Catálogo e índice genera
 - **Motor:** MongoDB.
 - **Acceso a Datos:** Quarkus MongoDB con Panache (`PanacheMongoRepository` / `PanacheMongoEntity`).
 - **Colecciones Principales (`infrastructure/mongo_db/collections/`):**
-    - `BiologicalObjectCollection`: Almacena objetos biológicos (`symbol`, `name`, `hgncId`, `uniprotId`, `synonyms`, `geneOntology`, `tissues`, `geneFamilies`, `identifiers`, `transcriptionFactor`, `userId`).
+    - `BiologicalObjectCollection`: Almacena objetos biológicos (`symbol`, `name`, `hgncId`, `uniprotId`, `synonyms`, `geneOntology`, `tissues`, `geneFamilies`, `identifiers`, `biotypes`, `transcriptionFactor`, `userId`).
     - `MinedObjectCollection`: Almacena objetos minados extraídos en pipelines.
 
 ---
@@ -169,6 +172,10 @@ Configuradas en `src/main/resources/application.properties`:
 - **`config-and-control` (`config-and-control-api`):** Consulta configuración de pipelines y reporta actualización de pasos (`ConfigAndControlAdapter`).
 - **`ontologies` (`ontologies-api`):** Consulta relaciones ontológicas entre objetos biológicos (`OntologiesAdapter`).
 - **`pubmed-integration` (`pubmed-integration-api`):** Dispara búsquedas y minería en literatura médica (`PubmedIntegrationAdapter`).
+
+### Mensajería Asíncrona (RabbitMQ / SmallRye Reactive Messaging — Solo Consumidor)
+- **Broker:** RabbitMQ configurado mediante `RABBIT_HOST`, `RABBIT_PORT`, `RABBIT_USER` y `RABBIT_PASSWORD`.
+- **Consumidor (`pubtator-objects-in`):** `PubtatorObjectQueueConsumer` consume secuencialmente mensajes JSON (`PubtatorObjectMessage`) publicados por `pubmed-integration` en el exchange durable `exchange-pubtator-objects` (cola durable `pubtator-objects-queue`) con `max-inflight-messages=1`, `@Blocking`, `@ActivateRequestContext` y `failure-strategy=reject`.
 
 ### APIs Biológicas Externas
 - **`uniprot-api` (`https://rest.uniprot.org`):** Metadatos de proteínas (`UniprotAdapter`).

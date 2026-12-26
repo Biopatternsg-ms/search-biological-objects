@@ -89,6 +89,15 @@ public class BiologicalObjectRepositoryAdapter implements BiologicalObjectReposi
     }
 
     @Override
+    public List<BiologicalObject> findBySynonymIgnoreCase(String synonym) {
+        if (synonym == null || synonym.isBlank()) {
+            return List.of();
+        }
+        List<BiologicalObjectCollection> mongoObjects = biologicalObjectRepositoryDB.findBySynonymIgnoreCase(synonym);
+        return BiologicalObjectMapper.toBiologicalObjects(mongoObjects);
+    }
+
+    @Override
     public void update(BiologicalObject biologicalObject) {
         BiologicalObjectCollection mongoObject = BiologicalObjectMapper.toBiologicalObjectCollection(biologicalObject);
         mongoObject.id = new ObjectId(biologicalObject.getId());

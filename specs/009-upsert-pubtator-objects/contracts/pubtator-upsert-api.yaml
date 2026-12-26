@@ -1,0 +1,109 @@
+#
+# Copyright © 2026 biopatternsg (biopatternsg@gmail.com)
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+openapi: 3.0.3
+info:
+  title: Search Biological Objects — PubTator Upsert API
+  version: 1.0.0
+  description: Asynchronous batch ingestion contract for PubTator-discovered biological objects and updated detail response schema.
+paths:
+  /biological-object/pubtator:
+    post:
+      summary: Upsert biological objects discovered from PubTator
+      description: >
+        Accepts a batch of PubTator biological objects and dispatches asynchronous background processing
+        (local case-insensitive synonym deduplication, external resolution fallback, persistence, and
+        ontology tree construction for newly created entities). Empty payloads return 202 with
+        totalObjects=0 without spawning background work.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/PubtatorBiologicalObjectRequest'
+            example:
+              - biotypes:
+                  - LIGAND
+                name: CHOLESTEROL
+                synonyms:
+                  - CHOLESTEROL
+              - biotypes:
+                  - PROTEIN
+                name: CYP11A1
+                synonyms:
+                  - CYP11A1
+                  - CYTOCHROME P450SCC
+      responses:
+        '202':
+          description: PubTator biological objects batch accepted for asynchronous processing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PubtatorObjectsAcceptedResponse'
+              example:
+                message: PubTator biological objects processing started
+                totalObjects: 2
+components:
+  schemas:
+    PubtatorBiologicalObjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Primary entity name extracted by PubTator. Items with null/blank name are skipped during background processing.
+          example: CYP11A1
+        biotypes:
+          type: array
+          items:
+            type: string
+          description: Biological types associated with the entity (normalized to trimmed UPPERCASE and deduplicated).
+          example:
+            - PROTEIN
+        synonyms:
+          type: array
+          items:
+            type: string
+          description: Synonyms associated with the entity.
+          example:
+            - CYP11A1
+            - CYTOCHROME P450SCC
+    PubtatorObjectsAcceptedResponse:
+      type: object
+      required:
+        - message
+        - totalObjects
+      properties:
+        message:
+          type: string
+          example: PubTator biological objects processing started
+        totalObjects:
+          type: integer
+          format: int32
+          example: 2
+    BiologicalObjectDetailDTOExtension:
+      type: object
+      description: Extension added to existing BiologicalObjectDetailDTO returned by GET /biological-object/search/{type}/{value}.
+      properties:
+        biotypes:
+          type: array
+          items:
+            type: string
+          description: Deduplicated, uppercase biological types stored on the biological object.
+          example:
+            - PROTEIN
+            - LIGAND

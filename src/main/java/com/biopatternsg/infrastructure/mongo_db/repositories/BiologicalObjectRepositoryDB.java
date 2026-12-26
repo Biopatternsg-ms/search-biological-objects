@@ -16,11 +16,47 @@
 package com.biopatternsg.infrastructure.mongo_db.repositories;
 
 import com.biopatternsg.infrastructure.mongo_db.collections.BiologicalObjectCollection;
+import com.mongodb.client.model.Collation;
+import com.mongodb.client.model.CollationStrength;
+import com.mongodb.client.model.Filters;
+import com.mongodb.client.model.IndexOptions;
+import com.mongodb.client.model.Indexes;
 import io.quarkus.mongodb.panache.PanacheMongoRepository;
+import io.quarkus.runtime.Startup;
 import jakarta.enterprise.context.ApplicationScoped;
+import lombok.extern.slf4j.Slf4j;
 
+import java.util.ArrayList;
+import java.util.List;
+
+@Slf4j
 @ApplicationScoped
 public class BiologicalObjectRepositoryDB implements PanacheMongoRepository<BiologicalObjectCollection> {
+
+    public static final String SYNONYMS_CI_INDEX_NAME = "idx_synonyms_ci";
+    public static final Collation CASE_INSENSITIVE_COLLATION = Collation.builder()
+            .locale("en")
+            .collationStrength(CollationStrength.SECONDARY)
+            .build();
+
+    @Startup
+    void onStart() {
+        ensureSynonymIndex();
+    }
+
+    public void ensureSynonymIndex() {
+        try {
+            mongoCollection().createIndex(
+                    Indexes.ascending("synonyms"),
+                    new IndexOptions()
+                            .name(SYNONYMS_CI_INDEX_NAME)
+                            .collation(CASE_INSENSITIVE_COLLATION)
+            );
+            log.info("Ensured case-insensitive MongoDB index '{}' on biologicalObjects.synonyms", SYNONYMS_CI_INDEX_NAME);
+        } catch (Exception e) {
+            log.warn("Could not ensure MongoDB index '{}': {}", SYNONYMS_CI_INDEX_NAME, e.getMessage());
+        }
+    }
 
     public BiologicalObjectCollection findByUniprotId(String uniprotId){
         return find("{'uniprotId': ?1}", uniprotId).firstResult();
@@ -32,6 +68,13 @@ public class BiologicalObjectRepositoryDB implements PanacheMongoRepository<Biol
 
     public BiologicalObjectCollection findBySymbol(String symbol){
         return find("{'symbol': ?1}", symbol).firstResult();
+    }
+
+    public List<BiologicalObjectCollection> findBySynonymIgnoreCase(String synonym) {
+        return mongoCollection()
+                .find(Filters.eq("synonyms", synonym.trim()))
+                .collation(CASE_INSENSITIVE_COLLATION)
+                .into(new ArrayList<>());
     }
 
 }

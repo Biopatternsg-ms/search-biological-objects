@@ -44,5 +44,6 @@ public class BiologicalObjectCollection extends PanacheMongoEntity {
     private List<String> tissues;
     private List<String> prevSymbol;
     private List<String> identifiers;
+    private List<String> biotypes;
     private TranscriptionFactor transcriptionFactor;
 }
