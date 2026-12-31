@@ -17,7 +17,7 @@
 3. **Factores de Transcripción (`TranscriptionFactor`):** Consulta e integración de sitios de unión y factores de transcripción desde fuentes externas (**TFBIND**, **JASPAR**).
 4. **Complejos Proteicos (`Complex`):** Búsqueda de complejos macromoleculares en **PDBe**.
 5. **Alineación Genómica (`BLAT`):** Generación de opciones de búsqueda BLAT integrando **UCSC Genome API** y **BLAT**.
-6. **Orquestación de Pasos de Pipeline:** Ejecución de la fase correspondiente del pipeline (`LaunchPipelineUseCase`) coordinando con `config-and-control`, `ontologies` y `knowledge-base-service`.
+6. **Orquestación de Pasos de Pipeline:** Ejecución de la fase correspondiente del pipeline (`LaunchPipelineUseCase`) coordinando con `config-and-control` y `ontologies`.
 
 ---
 
@@ -64,8 +64,7 @@
 |                                         |                                             |
 |   [Outbound Adapters (Persistence, Internal & External Services)]                     |
 |   - MongoDB Panache: BiologicalObjectRepositoryAdapter, MinedObjectRepositoryAdapter  |
-|   - Internal Microservices: ConfigAndControlAdapter, OntologiesAdapter,               |
-|                             KnowledgeBaseServiceAdapter                                 |
+|   - Internal Microservices: ConfigAndControlAdapter, OntologiesAdapter                |
 |   - External APIs: UniprotAdapter, HGNCAdapter, BlatAdapter, PdbAdapter,              |
 |                    TFBindAdapter, JasparAdapter                                       |
 +---------------------------------------------------------------------------------------+
@@ -87,7 +86,7 @@ com.biopatternsg/
 │       ├── in/                  <-- Puertos de Entrada (Interfaces de Use Cases)
 │       └── out/                 <-- Puertos de Salida
 │           ├── repositories/           <-- Puertos de persistencia y config-and-control/user
-│           └── external_repositories/  <-- Puertos hacia APIs externas y servicios internos (Ontologies, KnowledgeBaseService, UniProt, HGNC, etc.)
+│           └── external_repositories/  <-- Puertos hacia APIs externas y servicios internos (Ontologies, UniProt, HGNC, etc.)
 │
 ├── application/                 <-- Capa de Aplicación
 │   ├── services/                <-- Interfaces de servicios de aplicación
@@ -111,7 +110,7 @@ com.biopatternsg/
     ├── dtos/                    <-- DTOs de clientes HTTP internos/externos e infraestructura
     ├── exceptions/              <-- ExceptionMappers de Jakarta/Quarkus (ApiExceptionMapper)
     ├── external_services/       <-- Wrappers/DTOs de servicios externos (BLAT, HGNC, JASPAR, PDBe, TFBIND, UniProt)
-    ├── internal_services/       <-- Wrappers de servicios internos (ConfigAndControl, Ontologies, KnowledgeBaseService)
+    ├── internal_services/       <-- Wrappers de servicios internos (ConfigAndControl, Ontologies)
     ├── mongo_db/                <-- Colecciones, Mappers y Repositorios PanacheMongoRepository
     └── session/                 <-- Contexto de sesión de usuario (SessionUtil)
 ```
@@ -171,7 +170,6 @@ Configuradas en `src/main/resources/application.properties`:
 ### Servicios Internos del Ecosistema
 - **`config-and-control` (`config-and-control-api`):** Consulta configuración de pipelines y reporta actualización de pasos (`ConfigAndControlAdapter`).
 - **`ontologies` (`ontologies-api`):** Consulta relaciones ontológicas entre objetos biológicos (`OntologiesAdapter`).
-- **`knowledge-base-service` (`knowledge-base-service-api`):** Consulta sinónimos y datos de literatura médica (`KnowledgeBaseServiceAdapter`).
 
 ### Mensajería Asíncrona (RabbitMQ / SmallRye Reactive Messaging — Solo Consumidor)
 - **Broker:** RabbitMQ configurado mediante `RABBIT_HOST`, `RABBIT_PORT`, `RABBIT_USER` y `RABBIT_PASSWORD`.
