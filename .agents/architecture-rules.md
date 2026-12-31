@@ -36,7 +36,7 @@ This document establishes the mandatory **architectural rules, layer boundaries,
 Implementations (`*UseCase.java`) must remain lean and act purely as orchestrators:
 - Validate input preconditions and business constraints, throwing domain exceptions (`ApiException`) when required.
 - Coordinate execution by invoking outbound repository ports (`domain.port.out.repositories.*`, `domain.port.out.external_repositories.*`) or application services (`application.services.*`).
-- Delegate multi-step biological resolution strategies, synonym matching, transcription factor queries, PDB/BLAT lookups, or pipeline step updates to **Application Services** (e.g., `PipelineService`, `DiscoveryObjectService`, `ExpertObjectService`, `UnmatchedSynonymService`, `OntologiesService`).
+- Delegate multi-step biological resolution strategies, synonym matching, transcription factor queries, PDB/BLAT lookups, or pipeline step updates to **Application Services** (e.g., `PipelineService`, `DiscoveryObjectService`, `ExpertObjectService`, `OntologiesService`).
 
 ### 2.3. Mandatory Use Case Documentation (`.agents/use_cases/`)
 - **Mandatory English Language:** All Use Case documentation files under `.agents/use_cases/` (including `README.md` and every `<UseCaseName>.md` file) **must be written strictly in English**.
@@ -60,7 +60,6 @@ Implementations (`*UseCase.java`) must remain lean and act purely as orchestrato
 - Examples:
     - `PipelineService`: Coordinates pipeline configuration retrieval and step status updates with `config-and-control`.
     - `ExpertObjectService` & `DiscoveryObjectService`: Filter and construct expert, mined, and discovery biological objects across pipeline levels.
-    - `UnmatchedSynonymService`: Tracks and resolves unmatched synonyms during object discovery.
     - `TranscriptionFactorsService`, `BuildTranscriptionFactorsService`, `BuildPdbService`, `BuildBlatSearchOptionsService`, `OntologiesService`: Encapsulate domain-specific enrichment and query orchestration.
 
 ### 3.2. Strict Encapsulation and Interface-Implementation Separation
@@ -100,7 +99,7 @@ For any new or refactored Application Service:
 - Separate concerns: MongoDB collections (`infrastructure.mongo_db.collections.*`) must be converted to Domain Models (`domain.models.*`) via mappers (`infrastructure.mongo_db.mappers.*`) before returning to the application layer.
 
 ### 5.2. External & Internal Service Adapters (`infrastructure.adapters.out.external_repositories.*`)
-- External biological APIs (`UniProt`, `HGNC`, `UCSC Genome / BLAT`, `TFBIND`, `JASPAR`, `PDBe`) and internal microservices (`config-and-control`, `ontologies`, `knowledge-base-service`) are consumed via MicroProfile REST Clients (`infrastructure.clients.*`) and service wrappers (`infrastructure.external_services.*`, `infrastructure.internal_services.*`), and exposed to the domain/application layers exclusively through `*Adapter` classes implementing `domain.port.out.*` interfaces.
+- External biological APIs (`UniProt`, `HGNC`, `UCSC Genome / BLAT`, `TFBIND`, `JASPAR`, `PDBe`) and internal microservices (`config-and-control`, `ontologies`) are consumed via MicroProfile REST Clients (`infrastructure.clients.*`) and service wrappers (`infrastructure.external_services.*`, `infrastructure.internal_services.*`), and exposed to the domain/application layers exclusively through `*Adapter` classes implementing `domain.port.out.*` interfaces.
 
 ---
 

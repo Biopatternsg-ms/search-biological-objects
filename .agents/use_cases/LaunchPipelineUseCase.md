@@ -6,7 +6,7 @@ When `config-and-control` triggers the biological object search and enrichment p
 ## 2. Contracts
 - **Inbound Port:** `com.biopatternsg.domain.port.in.LaunchPipeline`
   - `void execute(PipelineConfig pipelineConfig)`
-- **Outbound Ports:** Delegated internally via `PipelineService` (`ConfigAndControlRepository`, `BiologicalObjectRepository`, `MinedObjectRepository`, `KnowledgeBaseServiceRepository`, `OntologiesRepository`, etc.).
+- **Outbound Ports:** Delegated internally via `PipelineService` (`ConfigAndControlRepository`, `BiologicalObjectRepository`, `MinedObjectRepository`, `OntologiesRepository`, etc.).
 - **Application Services:**
   - `PipelineService` (`com.biopatternsg.application.services.PipelineService`)
 - **Delivery Adapter:** `PipelineController` (`infrastructure.adapters.in.restcontrollers.PipelineController`).
@@ -23,7 +23,7 @@ sequenceDiagram
     participant C as PipelineController
     participant UC as LaunchPipelineUseCase
     participant PS as PipelineService
-    participant EXT as ConfigAndControl / Ontologies / KnowledgeBase
+    participant EXT as ConfigAndControl / Ontologies
 
     C->>UC: execute(pipelineConfig)
     UC->>PS: execute(pipelineConfig)
@@ -34,4 +34,4 @@ sequenceDiagram
 ```
 
 ## 5. Exceptions and Failure Scenarios
-- Failures during biological object resolution, ontology lookups, or downstream calls to `config-and-control` / `knowledge-base-service` are handled within `PipelineService` or propagated as `ApiException` mapped by `ApiExceptionMapper`.
+- Failures during biological object resolution, ontology lookups, or downstream calls to `config-and-control` are handled within `PipelineService` or propagated as `ApiException` mapped by `ApiExceptionMapper`.
