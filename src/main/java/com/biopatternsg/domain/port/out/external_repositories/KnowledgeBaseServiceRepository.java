@@ -13,11 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.biopatternsg.infrastructure.internal_services;
+package com.biopatternsg.domain.port.out.external_repositories;
 
-import com.biopatternsg.infrastructure.dtos.PaginatedResultDTO;
-import com.biopatternsg.infrastructure.dtos.PipelineSynonymDTO;
+import com.biopatternsg.domain.models.PaginatedResult;
+import com.biopatternsg.domain.models.PipelineSynonym;
 
-public interface QueryPubmedIntegration {
-    PaginatedResultDTO<PipelineSynonymDTO> getSynonyms(String pipelineId, int page, int size);
+public interface KnowledgeBaseServiceRepository {
+    PaginatedResult<PipelineSynonym> getSynonyms(String pipelineId, int page, int size);
 }

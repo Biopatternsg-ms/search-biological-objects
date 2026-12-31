@@ -17,8 +17,10 @@ package com.biopatternsg.infrastructure.adapters.out.external_repositories;
 
 import com.biopatternsg.domain.models.PaginatedResult;
 import com.biopatternsg.domain.models.PipelineSynonym;
-import com.biopatternsg.domain.port.out.external_repositories.PubmedIntegrationRepository;
-import com.biopatternsg.infrastructure.internal_services.QueryPubmedIntegration;
+import com.biopatternsg.domain.port.out.external_repositories.KnowledgeBaseServiceRepository;
+import com.biopatternsg.infrastructure.dtos.PaginatedResultDTO;
+import com.biopatternsg.infrastructure.dtos.PipelineSynonymDTO;
+import com.biopatternsg.infrastructure.internal_services.QueryKnowledgeBaseService;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 
@@ -26,17 +28,22 @@ import java.util.List;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class PubmedIntegrationAdapter implements PubmedIntegrationRepository {
+public class KnowledgeBaseServiceAdapter implements KnowledgeBaseServiceRepository {
 
-    private final QueryPubmedIntegration queryPubmedIntegration;
+    private final QueryKnowledgeBaseService queryKnowledgeBaseService;
 
     @Override
     public PaginatedResult<PipelineSynonym> getSynonyms(String pipelineId, int page, int size) {
-        var dto = queryPubmedIntegration.getSynonyms(pipelineId, page, size);
+        PaginatedResultDTO<PipelineSynonymDTO> dto = queryKnowledgeBaseService.getSynonyms(pipelineId, page, size);
+        if (dto == null) {
+            return new PaginatedResult<>(List.of(), 0L, 0, page, size);
+        }
 
-        List<PipelineSynonym> items = dto.items().stream()
-                .map(synDto -> new PipelineSynonym(synDto.name(), synDto.synonyms()))
-                .toList();
+        List<PipelineSynonym> items = dto.items() == null
+                ? List.of()
+                : dto.items().stream()
+                        .map(this::toPipelineSynonym)
+                        .toList();
 
         return new PaginatedResult<>(
                 items,
@@ -45,5 +52,9 @@ public class PubmedIntegrationAdapter implements PubmedIntegrationRepository {
                 dto.currentPage(),
                 dto.size()
         );
+    }
+
+    private PipelineSynonym toPipelineSynonym(PipelineSynonymDTO synonymDto) {
+        return new PipelineSynonym(synonymDto.name(), synonymDto.synonyms());
     }
 }
