@@ -13,7 +13,7 @@ Built with **Quarkus (Java 21)** and **MongoDB**, it follows **Hexagonal Archite
 - **Transcription Factors:** Retrieves regulatory transcription factors from **JASPAR**, **TFBIND**, or unified pipeline configurations.
 - **Protein Complexes:** Fetches and scores macromolecular complexes from **PDBe** by UniProt identifier.
 - **Genomic Alignment (BLAT):** Generates BLAT search options using **UCSC Genome** and **BLAT** APIs.
-- **Asynchronous Pipeline Execution:** Orchestrates biological object discovery steps and reports step metrics/status back to `config-and-control`, while coordinating with `ontologies` and `pubmed-integration`.
+- **Asynchronous Pipeline Execution:** Orchestrates biological object discovery steps and reports step metrics/status back to `config-and-control`, while coordinating with `ontologies` and `knowledge-base-service`.
 
 ---
 
@@ -54,7 +54,7 @@ To build and run `search-biological-objects` locally, you need:
 4. **RabbitMQ** (local or containerized broker for durable sequential PubTator biological object queue processing; not required for running `./mvnw test`).
 5. **Docker** *(optional)*, for building and running the service container.
 6. **Network / Ecosystem Dependencies:**
-   - **Internal BioPatternsG Services:** `config-and-control`, `ontologies`, and `pubmed-integration` (required for full pipeline orchestration and ontology tree generation).
+   - **Internal BioPatternsG Services:** `config-and-control`, `ontologies`, and `knowledge-base-service` (required for full pipeline orchestration and ontology tree generation).
    - **External Biological APIs:** Outbound HTTPS access to UniProt, HGNC, UCSC Genome / BLAT, TFBIND, JASPAR, and PDBe.
 
 ---
@@ -76,7 +76,7 @@ Configuration is defined in [`src/main/resources/application.properties`](src/ma
 | `RABBIT_PASSWORD` | **Yes** | — | RabbitMQ password. |
 | `CONFIG-AND-CONTROL` | No | `http://config-and-control:8080` | Base URL for the `config-and-control` microservice. |
 | `ONTOLOGIES` | No | `http://ontologies:8080` | Base URL for the `ontologies` microservice. |
-| `PUBMED-INTEGRATION` | No | `http://pubmed-integration:8080` | Base URL for the `pubmed-integration` microservice. |
+| `KNOWLEDGE_BASE_SERVICE_URL` | No | `http://knowledge-base-service:8080` | Base URL for the `knowledge-base-service` microservice. |
 | `NODE_NORMALIZATION_URL` | No | `https://nodenormalization-sri.renci.org` | Base URL for the SRI Node Normalization API (`node-normalization-api`). |
 | `NAME_RESOLUTION_URL` | No | `https://name-resolution-sri.renci.org` | Base URL for the SRI Name Resolution API (`name-resolution-api`). |
 
@@ -142,7 +142,7 @@ docker run --rm -p 8080:8080 \
   -e DB_NAME="biopatternsg" \
   -e CONFIG-AND-CONTROL="http://config-and-control:8080" \
   -e ONTOLOGIES="http://ontologies:8080" \
-  -e PUBMED-INTEGRATION="http://pubmed-integration:8080" \
+  -e KNOWLEDGE_BASE_SERVICE_URL="http://knowledge-base-service:8080" \
   biopatternsg/search-biological-objects:latest
 ```
 

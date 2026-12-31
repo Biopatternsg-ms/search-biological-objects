@@ -23,11 +23,11 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.QueryParam;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
-@RegisterRestClient(configKey = "pubmed-integration-api")
-public interface PubmedIntegrationHttpClient {
+@RegisterRestClient(configKey = "knowledge-base-service-api")
+public interface KnowledgeBaseServiceHttpClient {
 
     @GET
-    @Path("/pubmed/synonyms/{pipelineId}")
+    @Path("/knowledge-base/synonyms/{pipelineId}")
     PaginatedResultDTO<PipelineSynonymDTO> getSynonyms(
             @PathParam("pipelineId") String pipelineId,
             @QueryParam("page") int page,

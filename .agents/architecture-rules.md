@@ -100,7 +100,7 @@ For any new or refactored Application Service:
 - Separate concerns: MongoDB collections (`infrastructure.mongo_db.collections.*`) must be converted to Domain Models (`domain.models.*`) via mappers (`infrastructure.mongo_db.mappers.*`) before returning to the application layer.
 
 ### 5.2. External & Internal Service Adapters (`infrastructure.adapters.out.external_repositories.*`)
-- External biological APIs (`UniProt`, `HGNC`, `UCSC Genome / BLAT`, `TFBIND`, `JASPAR`, `PDBe`) and internal microservices (`config-and-control`, `ontologies`, `pubmed-integration`) are consumed via MicroProfile REST Clients (`infrastructure.clients.*`) and service wrappers (`infrastructure.external_services.*`, `infrastructure.internal_services.*`), and exposed to the domain/application layers exclusively through `*Adapter` classes implementing `domain.port.out.*` interfaces.
+- External biological APIs (`UniProt`, `HGNC`, `UCSC Genome / BLAT`, `TFBIND`, `JASPAR`, `PDBe`) and internal microservices (`config-and-control`, `ontologies`, `knowledge-base-service`) are consumed via MicroProfile REST Clients (`infrastructure.clients.*`) and service wrappers (`infrastructure.external_services.*`, `infrastructure.internal_services.*`), and exposed to the domain/application layers exclusively through `*Adapter` classes implementing `domain.port.out.*` interfaces.
 
 ---
 

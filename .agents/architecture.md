@@ -17,7 +17,7 @@
 3. **Factores de Transcripción (`TranscriptionFactor`):** Consulta e integración de sitios de unión y factores de transcripción desde fuentes externas (**TFBIND**, **JASPAR**).
 4. **Complejos Proteicos (`Complex`):** Búsqueda de complejos macromoleculares en **PDBe**.
 5. **Alineación Genómica (`BLAT`):** Generación de opciones de búsqueda BLAT integrando **UCSC Genome API** y **BLAT**.
-6. **Orquestación de Pasos de Pipeline:** Ejecución de la fase correspondiente del pipeline (`LaunchPipelineUseCase`) coordinando con `config-and-control`, `ontologies` y `pubmed-integration`.
+6. **Orquestación de Pasos de Pipeline:** Ejecución de la fase correspondiente del pipeline (`LaunchPipelineUseCase`) coordinando con `config-and-control`, `ontologies` y `knowledge-base-service`.
 
 ---
 
@@ -65,7 +65,7 @@
 |   [Outbound Adapters (Persistence, Internal & External Services)]                     |
 |   - MongoDB Panache: BiologicalObjectRepositoryAdapter, MinedObjectRepositoryAdapter  |
 |   - Internal Microservices: ConfigAndControlAdapter, OntologiesAdapter,               |
-|                             PubmedIntegrationAdapter                                  |
+|                             KnowledgeBaseServiceAdapter                                 |
 |   - External APIs: UniprotAdapter, HGNCAdapter, BlatAdapter, PdbAdapter,              |
 |                    TFBindAdapter, JasparAdapter                                       |
 +---------------------------------------------------------------------------------------+
@@ -87,7 +87,7 @@ com.biopatternsg/
 │       ├── in/                  <-- Puertos de Entrada (Interfaces de Use Cases)
 │       └── out/                 <-- Puertos de Salida
 │           ├── repositories/           <-- Puertos de persistencia y config-and-control/user
-│           └── external_repositories/  <-- Puertos hacia APIs externas y servicios internos (Ontologies, Pubmed, UniProt, HGNC, etc.)
+│           └── external_repositories/  <-- Puertos hacia APIs externas y servicios internos (Ontologies, KnowledgeBaseService, UniProt, HGNC, etc.)
 │
 ├── application/                 <-- Capa de Aplicación
 │   ├── services/                <-- Interfaces de servicios de aplicación
@@ -111,7 +111,7 @@ com.biopatternsg/
     ├── dtos/                    <-- DTOs de clientes HTTP internos/externos e infraestructura
     ├── exceptions/              <-- ExceptionMappers de Jakarta/Quarkus (ApiExceptionMapper)
     ├── external_services/       <-- Wrappers/DTOs de servicios externos (BLAT, HGNC, JASPAR, PDBe, TFBIND, UniProt)
-    ├── internal_services/       <-- Wrappers de servicios internos (ConfigAndControl, Ontologies, PubmedIntegration)
+    ├── internal_services/       <-- Wrappers de servicios internos (ConfigAndControl, Ontologies, KnowledgeBaseService)
     ├── mongo_db/                <-- Colecciones, Mappers y Repositorios PanacheMongoRepository
     └── session/                 <-- Contexto de sesión de usuario (SessionUtil)
 ```
@@ -171,11 +171,11 @@ Configuradas en `src/main/resources/application.properties`:
 ### Servicios Internos del Ecosistema
 - **`config-and-control` (`config-and-control-api`):** Consulta configuración de pipelines y reporta actualización de pasos (`ConfigAndControlAdapter`).
 - **`ontologies` (`ontologies-api`):** Consulta relaciones ontológicas entre objetos biológicos (`OntologiesAdapter`).
-- **`pubmed-integration` (`pubmed-integration-api`):** Dispara búsquedas y minería en literatura médica (`PubmedIntegrationAdapter`).
+- **`knowledge-base-service` (`knowledge-base-service-api`):** Consulta sinónimos y datos de literatura médica (`KnowledgeBaseServiceAdapter`).
 
 ### Mensajería Asíncrona (RabbitMQ / SmallRye Reactive Messaging — Solo Consumidor)
 - **Broker:** RabbitMQ configurado mediante `RABBIT_HOST`, `RABBIT_PORT`, `RABBIT_USER` y `RABBIT_PASSWORD`.
-- **Consumidor (`pubtator-objects-in`):** `PubtatorObjectQueueConsumer` consume secuencialmente mensajes JSON (`PubtatorObjectMessage`) publicados por `pubmed-integration` en el exchange durable `exchange-pubtator-objects` (cola durable `pubtator-objects-queue`) con `max-inflight-messages=1`, `@Blocking`, `@ActivateRequestContext` y `failure-strategy=reject`.
+- **Consumidor (`pubtator-objects-in`):** `PubtatorObjectQueueConsumer` consume secuencialmente mensajes JSON (`PubtatorObjectMessage`) publicados por `knowledge-base-service` en el exchange durable `exchange-pubtator-objects` (cola durable `pubtator-objects-queue`) con `max-outstanding-messages=1`, `@Blocking`, `@ActivateRequestContext` y `failure-strategy=reject`.
 
 ### APIs Biológicas Externas
 - **`uniprot-api` (`https://rest.uniprot.org`):** Metadatos de proteínas (`UniprotAdapter`).

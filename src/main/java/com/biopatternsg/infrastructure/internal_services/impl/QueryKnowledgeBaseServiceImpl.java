@@ -15,26 +15,26 @@
  */
 package com.biopatternsg.infrastructure.internal_services.impl;
 
-import com.biopatternsg.infrastructure.clients.internal_clients.PubmedIntegrationHttpClient;
+import com.biopatternsg.infrastructure.clients.internal_clients.KnowledgeBaseServiceHttpClient;
 import com.biopatternsg.infrastructure.dtos.PaginatedResultDTO;
 import com.biopatternsg.infrastructure.dtos.PipelineSynonymDTO;
-import com.biopatternsg.infrastructure.internal_services.QueryPubmedIntegration;
+import com.biopatternsg.infrastructure.internal_services.QueryKnowledgeBaseService;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.faulttolerance.Retry;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 @ApplicationScoped
-public class QueryPubmedIntegrationImpl implements QueryPubmedIntegration {
+public class QueryKnowledgeBaseServiceImpl implements QueryKnowledgeBaseService {
 
-    private final PubmedIntegrationHttpClient pubmedIntegrationHttpClient;
+    private final KnowledgeBaseServiceHttpClient knowledgeBaseServiceHttpClient;
 
-    public QueryPubmedIntegrationImpl(@RestClient PubmedIntegrationHttpClient pubmedIntegrationHttpClient) {
-        this.pubmedIntegrationHttpClient = pubmedIntegrationHttpClient;
+    public QueryKnowledgeBaseServiceImpl(@RestClient KnowledgeBaseServiceHttpClient knowledgeBaseServiceHttpClient) {
+        this.knowledgeBaseServiceHttpClient = knowledgeBaseServiceHttpClient;
     }
 
     @Override
     @Retry
     public PaginatedResultDTO<PipelineSynonymDTO> getSynonyms(String pipelineId, int page, int size) {
-        return pubmedIntegrationHttpClient.getSynonyms(pipelineId, page, size);
+        return knowledgeBaseServiceHttpClient.getSynonyms(pipelineId, page, size);
     }
 }
